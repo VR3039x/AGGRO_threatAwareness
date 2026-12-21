@@ -1,0 +1,13 @@
+/build/
+/dist/
+/out/
+/.vs/
+/vcpkg_installed/
+/CMakeUserPresets.json
+*.dll
+*.zip
+*.pdb
+*.user
+*.log
+*.err
+*.tmp
