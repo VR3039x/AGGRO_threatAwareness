@@ -8,14 +8,23 @@ namespace A99RO {
         const char* Name() const override { return "AGGRO"; }
         void text(const char* s) { FUCK::Text("%s",s); }
         void check(const char* s, bool* b) { FUCK::Checkbox(s,b); }
-        void slider(const char* s, float* p, float min, float max) { FUCK::SliderFloat(s,p,min,max,"%.2f"); }
+        void heading(const char* s) { FUCK::SeparatorText(s); }
+        void same() { FUCK::SameLine(); }
+        void tip(const char* s) { if (FUCK::IsItemHovered()) FUCK::SetTooltip(s); }
+        void slider(const char* s, float* p, float min, float max, const char* fmt) {
+            FUCK::SetNextItemWidth(-110.f);
+            FUCK::SliderFloat(s,p,min,max,fmt);
+        }
         bool button(const char* s) { return FUCK::Button(s); }
         void Draw() override { Menu(*this); }
         void RenderOverlay() override
         {
+            if (!activeHUD) return;
             const auto size = FUCK::GetDisplaySize();
-            Render(size.x, size.y, [](float x, float y, float u, float v, float thickness, unsigned rgb, float a) {
-                FUCK::DrawLine({x,y},{u,v},{(rgb>>16)/255.f, ((rgb>>8)&255)/255.f, (rgb&255)/255.f, a},thickness);
+            Render(size.x, size.y, [](float x, float y, float radius, float thickness, unsigned rgb, float a) {
+                const ImVec4 color{(rgb>>16)/255.f, ((rgb>>8)&255)/255.f, (rgb&255)/255.f, a};
+                if (thickness > 0) FUCK::DrawCircle({x,y},radius,color,24,thickness);
+                else FUCK::DrawCircleFilled({x,y},radius,color,12);
             });
         }
     };

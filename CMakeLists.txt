@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(A99RO VERSION 0.1.0 LANGUAGES CXX)
+project(A99RO VERSION 0.1.4 LANGUAGES CXX)
 find_package(CommonLibSSE CONFIG REQUIRED)
 find_path(SIMPLEINI_INCLUDE_DIR SimpleIni.h REQUIRED)
 find_path(IMGUI_INCLUDE_DIR imgui.h REQUIRED)
