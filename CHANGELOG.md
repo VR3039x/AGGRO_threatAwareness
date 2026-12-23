@@ -1,0 +1,23 @@
+# AGGRO changes
+
+These are development milestones, not a list of published releases.
+
+## 0.2.3 RC1 — release candidate
+
+- Split settings into General, Appearance, Floating bars, Boss bars and Diagnostics. Save and Revert span every page. A yellow warning follows unsaved edits.
+- Choose Native or SWF directly. A working SWF supplies its own shapes and colors, so Native preview and color controls stay hidden unless fallback is needed.
+- Moved Left another 32 px outward at 1080p. Removed Top to avoid covering boss names. Old Top values load as Above. Right, Above, Bottom and Custom retain their positions.
+- Removed the separate Provenance checkbox. Existing compatibility spacing and its INI setting remain.
+- No change to combat behavior or skin exports. Native remains the default.
+
+## 0.2.2
+
+Added experimental TrueHUD boss row matching by actor handle, separate boss placement and an optional replaceable SWF skin. Stacked rows share placement, not a single target state.
+
+## 0.2.0–0.2.1
+
+Added appearance presets, custom colors and optional passive evidence. Fixed a health-sampling crash in 0.2.1 and added configurable two-scan hostility confirmation.
+
+## 0.1.x
+
+Introduced read-only target observation, native marks, a 12-mark display limit, adaptive polling, timing summaries and settings persistence. Added MCP suppression and guards against stale observations.

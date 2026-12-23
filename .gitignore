@@ -11,3 +11,5 @@
 *.log
 *.err
 *.tmp
+/data/Interface/A99RO/A99RO.swf
+__pycache__/
