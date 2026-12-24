@@ -92,7 +92,7 @@ namespace A99RO {
                 return false;
             }
         }
-        SKSEMenuFramework::SetSection("AGGRO");
+        SKSEMenuFramework::SetSection(displayName);
         static SMF panel;
         SKSEMenuFramework::AddSectionItem(pages[0], [] { Menu(panel,Page::General); });
         SKSEMenuFramework::AddSectionItem(pages[1], [] { Menu(panel,Page::Appearance); });

@@ -1,6 +1,16 @@
-# AGGRO changes
+# Your Time to Tank - Threat Awareness
 
 These are development milestones, not a list of published releases.
+
+## 0.2.3 RC3 - shorter menu name
+
+- Find **Your Time to Tank** in MCP and FLICK. The listing retains the subtitle **Threat Awareness**. General shows 0.2.3 RC3. Earlier favorites may need re-pinning.
+- No changes to combat, rendering, settings keys or skin exports. The roadmap describes experiments, not beta features.
+
+## 0.2.3 RC2 — public name
+
+- RC2 used **Your Turn to Tank - Threat Awareness** in MCP and FLICK.
+- AGGRO remains the project name. The A99RO plugin ID, INI keys, files, skin exports and targeting behavior are unchanged.
 
 ## 0.2.3 RC1 — release candidate
 

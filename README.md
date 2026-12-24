@@ -1,6 +1,6 @@
-# AGGRO - Threat Awareness SKSE
+# Your Time to Tank - Threat Awareness
 
-**0.2.3 RC1 · VR3039x / VX09**
+**0.2.3 RC3 · SKSE plugin by VR3039x / VX09**
 
 See which enemies are targeting you. A **filled center** means the enemy is targeting you; a **hollow center** means it is targeting another living actor. That actor might be a follower, a summon or another enemy.
 
@@ -9,19 +9,23 @@ See which enemies are targeting you. A **filled center** means the enemy is targ
 | You | Red ring with a center dot | Red diamond with a filled center |
 | Someone else | Hollow silver ring | Open silver diamond |
 
-AGGRO reads the current combat target. It does not predict the next hit, calculate an enemy's hate score or change targeting, detection, damage or saves. The amber **Elevated** example appears only in the Native preview.
+This version shows who has an enemy's attention. It does not assign a tank, taunt enemies, predict hits or change combat AI. Segmented and continuous rings are styles, not pressure meters. The amber **Elevated** example appears only in the Native preview.
 
-[Changes](CHANGELOG.md) · [Skin authoring](skin/README.md) · [Validation](docs/VALIDATION.md) · [Roadmap](docs/ROADMAP.md)
+**AGGRO** is the internal project name. The plugin, settings and log keep their original filenames: `A99RO.dll`, `A99RO.ini` and `A99RO.log`.
+
+[Changes](CHANGELOG.md) · [Skin authoring](skin/README.md) · [Validation](docs/VALIDATION.md) · [Roadmap](docs/ROADMAP.md) · [Credits](#credits)
 
 ## Install
 
-The tested setup is **Skyrim SE 1.5.97, SKSE 2.0.20, SKSE Menu Framework and TrueHUD v3**. AE and FLICK are unverified. VR rendering is disabled.
+RC1 was gameplay-tested on **Skyrim SE 1.5.97, SKSE 2.0.20, SKSE Menu Framework and TrueHUD v3**. A tester on 1.6.1170 reported startup and SWF initialization, not combat verification. The renamed RC3 menu and FLICK still need in-game checks. VR rendering is disabled.
 
 1. Install SKSE and Address Library for your game runtime.
 2. Install **SKSE Menu Framework (SMF) with HUD support**. FLICK API 11 is an alternative provider, not an additional requirement. Even the SWF renderer needs a provider.
 3. For floating health bars and fixed boss rows, install **TrueHUD with API v3**. Without it, AGGRO uses head markers and line of sight. Precision is optional and only supplies extra hit data for diagnostics.
 4. Install the compiled mod archive through your mod manager, not GitHub's Source code ZIP. At the mod root, look for `SKSE/Plugins/A99RO.dll`, `SKSE/Plugins/A99RO.ini` and `Interface/A99RO/A99RO.swf`. No ESP or Papyrus scripts are needed.
-5. Launch through SKSE. Open **MCP > AGGRO**, adjust settings, choose **Save settings** and close MCP to see the marks in combat.
+5. Launch through SKSE. Open **MCP > Your Time to Tank** or find the same title in FLICK. Look under **Y** in an alphabetical list. Choose **Save settings** and close MCP to see marks in combat.
+
+If you pinned an earlier test entry, you may need to pin the new title again. Keep your existing `A99RO.ini`; no settings migration is needed.
 
 **Updating a test build?** Back up your active INI before replacing files. Old `Top` placements load as `Above`; unknown placements load as `Right`. INIs without appearance keys keep the older continuous rings and Classic cyan. A fresh install uses segmented Nordic rings, Native rendering, Right placement and diagnostics off.
 
@@ -69,6 +73,26 @@ cmake --install build --config Release --prefix dist
 ```
 
 `dist` is the mod root. The runtime archive includes the generated SWF; the source archive includes its generator instead.
+
+## Credits
+
+**VR3039x / VX09** — AGGRO's target tracking, indicator logic, settings and diamond skin.
+
+### Design references
+
+- **Akryllic — [Provenance](https://github.com/Akryllic/Provenance)** informed how we position a symbol beside an actor's health bar. When AGGRO detects Provenance, it can leave extra room for the crest.
+- **JerryYOJ — [Status Indicator Framework](https://github.com/JerryYOJ/Status-Indicator-Framework-SKSE)** and its [configuration guide](https://github.com/JerryYOJ/Status-Indicator-Framework-SKSE/wiki) helped us decide when to fade distant marks, how many to show and which actors qualify.
+
+Neither mod is required. Thanks to both authors for sharing their work.
+
+### Interfaces and tools
+
+- **SkyrimThiago / QTR-Modding — SKSE Menu Framework** provides the settings pages and HUD drawing callbacks. **Fuzzles (Fuzzlesz) — FLICK** provides an alternative menu and drawing interface.
+- **Ersh (ersh1) — TrueHUD** provides the bar checks. AGGRO also reads TrueHUD's internal widget map to match boss rows to actors. That experimental step is not part of the public v3 API.
+- **Ersh — Precision** supplies optional post-hit data for diagnostics. It does not decide which mark appears.
+- **The SKSE team, meh321 (Address Library), alandtse and the CommonLibSSE-NG contributors** provide the plugin runtime, address mapping and game interfaces. **Omar Cornut and Dear ImGui contributors** provide the UI primitives; **Brodie Thiesfield's SimpleIni** reads and writes settings.
+
+The source package includes four API headers, not the other mods' DLLs or HUD artwork. See [third-party notices](THIRD-PARTY-NOTICES.md) for the exact upstream files and license terms.
 
 ## License
 

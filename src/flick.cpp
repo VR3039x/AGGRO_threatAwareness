@@ -24,7 +24,7 @@ namespace A99RO {
 
     class Tool final : public FUCK::ITool {
     public:
-        const char* Name() const override { return "AGGRO"; }
+        const char* Name() const override { return displayName; }
         void text(const char* s) { FUCK::Text("%s",s); }
         void warning(const char* s) { FUCK::TextColored({1.f,.88f,.2f,1.f},"%s",s); }
         void check(const char* s, bool* b) { FUCK::Checkbox(s,b); }

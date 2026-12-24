@@ -6,6 +6,7 @@
 #include <cmath>
 
 namespace A99RO {
+    inline constexpr char displayName[] = "Your Time to Tank";
     enum class Anchor { Right, Left, Above, Bottom, Custom };
     constexpr const char* anchors[]{"Right","Left","Above","Bottom","Custom"};
     enum class Page { General, Appearance, Floating, Boss, Diagnostics };
@@ -245,7 +246,7 @@ namespace A99RO {
         else if (cfg.observeOnly) ui.warning("Observation only - indicators hidden");
         switch (page) {
         case Page::General:
-            ui.heading("Threat awareness   /   0.2.3");
+            ui.heading("Your Time to Tank   /   0.2.3 RC3");
             ui.check("Show indicators", &cfg.enabled);
             ui.tip("Turning this off stops observation and drawing.");
             ui.check("Only enemies targeting me", &cfg.onlyPlayer);

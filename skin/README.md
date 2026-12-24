@@ -1,6 +1,6 @@
-# AGGRO skin kit — 0.2.3 RC1
+# Your Time to Tank - Threat Awareness | AGGRO skin kit 0.2.3
 
-Install a replacement as `Interface/A99RO/A99RO.swf` in a separate MO2 mod that wins file conflicts. Restart Skyrim after swapping the file. Select **SWF** in AGGRO. To go back, select **Native**; no uninstall needed.
+Install a replacement as `Interface/A99RO/A99RO.swf` in a separate MO2 mod that wins file conflicts. Restart Skyrim after swapping the file. In **Your Time to Tank > Appearance**, select **SWF**. To go back, select **Native**; no uninstall needed.
 
 The included diamond skin is generated with `python skin/build.py` from the repository root (Python 3.9+, standard library only). Edit `artwork()` to change the color and clockwise polygon points. Running the script writes the generated example under `data/Interface/A99RO/`, not your game files.
 
