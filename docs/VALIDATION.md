@@ -1,4 +1,14 @@
-# Your Time to Tank - Threat Awareness | 0.2.3 validation
+# Your Time to Tank | Validation
+
+## 0.2.4 RC9
+
+RC9 passed 102 local offline checks, including 13 catalogs × 136 menu keys, language overrides, fallback, widget IDs, glyph rejection and a Windows ICU Arabic shaping and ordering sample. The x64 Release DLL exports Load, Query and Version. Run `python tests/languages.py` for the portable catalog checks; the local simulation harness is not bundled.
+
+The preceding gameplay build used the same plugin logic with different version labels. SE 1.5.97, SMF, TrueHUD and Dragon Claw: all nine independently sampled returns and losses tracked. Two additional brief switches were seen only by the tracker. Eleven pulses reached both scale probes and reset. No show/hide failures. This is not a test of the final ZIP or proof of visible animation on every setup.
+
+**Feedback:** Include game version, provider, language, font, UI scale and a screenshot or exact label. Check navigation, long tooltips, save/reopen and missing glyphs. Arabic uses whole-label ordering; wrapped lines need review. For input issues report the menu and last action. Stop if input sticks. AE gameplay, FLICK, personal inventory and chest transfers still need confirmation.
+
+## Historical notes — 0.2.3
 
 [Player guide](../README.md) · [Changes](../CHANGELOG.md) · [Roadmap](ROADMAP.md)
 

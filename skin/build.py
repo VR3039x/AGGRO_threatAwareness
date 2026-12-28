@@ -49,13 +49,13 @@ def shape(cid, color, points):
                b'\xff\x00\x10'+padded(records+'000000'))
 
 
-def build(draw=artwork):
-    data = rect(0,1280,0,720)+pack('<HH',24*256,1)
-    exports = pack('<H',2)
+def build(draw=artwork, names=('aggroOther','aggroPlayer'), width=1280):
+    data = rect(0,width,0,720)+pack('<HH',24*256,1)
+    exports = pack('<H',len(names))
     cid = 0
-    for player, name in enumerate(('aggroOther','aggroPlayer')):
+    for index, name in enumerate(names):
         commands = b''
-        for depth,(color,points) in enumerate(draw(player),1):
+        for depth,(color,points) in enumerate(draw(index),1):
             cid += 1
             data += shape(cid,color,points)
             commands += tag(26,pack('<BHHB',6,depth,cid,0))

@@ -2,6 +2,13 @@
 
 These are development milestones, not a list of published releases.
 
+## 0.2.4 RC9 — release candidate, 2026-12-29
+
+- Added four-second target memory and optional pulses on confirmed changes in both directions. Existing two-symbol skins remain supported.
+- Added Watchmark and Dragon Claw, with dedicated memory and pulse shapes for Dragon Claw.
+- Improved overlay release around cursor-owned menus and SWF startup. Added read-only compatibility status and optional diagnostics.
+- Added 13 editable UTF-8 menu catalogs with English fallback. No combat mod or Precision dependency.
+
 ## 0.2.3 RC3 - shorter menu name
 
 - Find **Your Time to Tank** in MCP and FLICK. The listing retains the subtitle **Threat Awareness**. General shows 0.2.3 RC3. Earlier favorites may need re-pinning.

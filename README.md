@@ -1,84 +1,62 @@
-# Your Time to Tank - Threat Awareness
+# Your Time to Tank — Threat Awareness
 
-**0.2.3 RC3 · SKSE plugin by VR3039x / VX09**
+**AGGRO · 0.2.4 RC9 · Skyrim Special Edition**
 
-See which enemies are targeting you. A **filled center** means the enemy is targeting you; a **hollow center** means it is targeting another living actor. That actor might be a follower, a summon or another enemy.
+See which enemies are targeting you and who just switched away. The plugin reads Skyrim's current target. It does not control AI, predict attacks or calculate a threat score.
 
-| Current target | Native rings (default) | Included SWF skin |
-| --- | --- | --- |
-| You | Red ring with a center dot | Red diamond with a filled center |
-| Someone else | Hollow silver ring | Open silver diamond |
+![Circular, Diamond, Watchmark and Dragon Claw through the same target changes](docs/HUD.svg)
 
-This version shows who has an enemy's attention. It does not assign a tank, taunt enemies, predict hits or change combat AI. Segmented and continuous rings are styles, not pressure meters. The amber **Elevated** example appears only in the Native preview.
-
-**AGGRO** is the internal project name. The plugin, settings and log keep their original filenames: `A99RO.dll`, `A99RO.ini` and `A99RO.log`.
-
-[Changes](CHANGELOG.md) · [Skin authoring](skin/README.md) · [Validation](docs/VALIDATION.md) · [Roadmap](docs/ROADMAP.md) · [Credits](#credits)
+**Silver:** targeting someone else. **Red:** targeting you now. **Amber:** switched away from you within the last four seconds. Dragon Claw uses one, three and two cuts respectively. These are states, not threat levels.
 
 ## Install
 
-RC1 was gameplay-tested on **Skyrim SE 1.5.97, SKSE 2.0.20, SKSE Menu Framework and TrueHUD v3**. A tester on 1.6.1170 reported startup and SWF initialization, not combat verification. The renamed RC3 menu and FLICK still need in-game checks. VR rendering is disabled.
+1. Install matching SKSE and Address Library, plus **SKSE Menu Framework** with HUD callbacks or **FLICK API 11**. A provider is required even with SWF. SE 1.5.97 with SMF is the gameplay-tested setup. AE gameplay and FLICK are unverified; VR is unsupported.
+2. Install `Your Time to Tank.zip` as a mod. Keep one `A99RO.dll`. Back up any existing settings before replacing the INI.
+3. Diamond is the default. For **Watchmark** or **Dragon Claw**, install just one optional skin after the main mod so its `Interface/A99RO/A99RO.swf` wins. Restart Skyrim after swapping skins. For circles, select **Appearance → Native**. For skins, select **SWF**.
+4. Open **Your Time to Tank → General**. Memory is on by default. Enable **Pulse on target change** for the double beat on a confirmed return and brief expansion on loss. Choose **Save settings**. Timing and evidence logging default to off.
 
-1. Install SKSE and Address Library for your game runtime.
-2. Install **SKSE Menu Framework (SMF) with HUD support**. FLICK API 11 is an alternative provider, not an additional requirement. Even the SWF renderer needs a provider.
-3. For floating health bars and fixed boss rows, install **TrueHUD with API v3**. Without it, AGGRO uses head markers and line of sight. Precision is optional and only supplies extra hit data for diagnostics.
-4. Install the compiled mod archive through your mod manager, not GitHub's Source code ZIP. At the mod root, look for `SKSE/Plugins/A99RO.dll`, `SKSE/Plugins/A99RO.ini` and `Interface/A99RO/A99RO.swf`. No ESP or Papyrus scripts are needed.
-5. Launch through SKSE. Open **MCP > Your Time to Tank** or find the same title in FLICK. Look under **Y** in an alphabetical list. Choose **Save settings** and close MCP to see marks in combat.
+First acquisition is steady red. Small, distant or overlapping marks and fast switches can suppress animation. Up to 12 marks can be drawn. If the movie fails to load, the HUD can fall back to Native.
 
-If you pinned an earlier test entry, you may need to pin the new title again. Keep your existing `A99RO.ini`; no settings migration is needed.
+## Compatibility
 
-**Updating a test build?** Back up your active INI before replacing files. Old `Top` placements load as `Above`; unknown placements load as `Right`. INIs without appearance keys keep the older continuous rings and Classic cyan. A fresh install uses segmented Nordic rings, Native rendering, Right placement and diagnostics off.
+| Mod or setup | What to expect |
+|---|---|
+| TrueHUD v3 | Optional bar placement. Boss rows use internal widgets, not a public position API. Without TrueHUD, use floating markers. |
+| Precision | Optional post-hit evidence for diagnostics only. |
+| SmartTargetingNPC | DLL detection only. No score access, settings changes or AI override. |
+| Provenance | Optional crest spacing with TrueHUD; clearance not verified. |
+| QuickLoot IE + Skyrim Souls RE | QuickLoot returned after both corpse menus in the last test. Chest and personal inventory regression checks remain open. |
+| True Directional Movement, Status Indicator Framework | Loaded alongside AGGRO. Check HUD spacing; player lock-on is independent. |
+| Combat Pathing Revolution, SCAR 2, ADXP-MCO | Loaded together on SE. A committed attack may outlast a target switch. SCAR 1 and BFCO untested. |
+| Valhalla Combat, Elden Rim, Dodge Framework, OAR, Behavior Data Injector, Stances | Present in development setups, not required or individually certified. |
 
-## Settings
+No combat overhaul is required. [Validation and feedback](docs/VALIDATION.md) · [Changes](CHANGELOG.md) · [Skin kit](skin/README.md)
 
-| Page | What to change |
-| --- | --- |
-| General | Enable indicators, show only enemies targeting you, confirm hostility or follow TrueHUD. Confirmation requires two hostile scans instead of one; neutral actors never qualify. |
-| Appearance | Choose Native or SWF, size and opacity. Native offers continuous or segmented rings and Nordic, Classic cyan or Custom colors. **Copy to Custom** replaces your custom colors. |
-| Floating indicators | Adjust horizontal and vertical offsets independently of boss marks. **Center offsets** restores automatic placement. |
-| Boss indicators | Enable fixed indicators and choose Right, Left, Above, Bottom or Custom XY. Requires TrueHUD v3 and **Follow TrueHUD**. |
-| Diagnostics | Collect timings or passive evidence. **Observe without drawing** hides marks for this session only. |
+## Menu languages
 
-Edits apply immediately. The yellow warning above **Save settings** tracks unsaved edits across pages. Save writes all persistent settings; **Revert** restores the last saved or startup values. **Reset HUD** previews defaults after confirmation, preserving diagnostics. Save separately to keep the reset.
+English, French, German, Italian, Spanish, Russian, Polish, Portuguese, Japanese, Korean, Simplified Chinese, Traditional Chinese and Arabic. **Community review welcome:** catalogs passed automated checks, not native-speaker or in-game layout review.
 
-Placement diagrams use sample bars, not live actors. They scale to fit and use a neutral marker for external skins. Only the first and last Native preview states appear in combat: hollow means another target, filled means you. Intermediate fills are visual tests, not threat percentages. SMF uses optional Font Awesome Free icons when available in the active font; all controls work without them.
+SMF and FLICK read UTF-8 files in `SKSE/Plugins/A99RO/Languages` at startup. Skyrim's language is used by default. To override, add `sLanguage=French` (or another file stem) under `[Interface]` in `SKSE/Plugins/A99RO.ini`, then restart. Use `Auto` to reset. Copy English.ini to a new name and translate only values under `[Strings]`. Leave the original English file intact. Use short single lines without % or #, and unique page titles without slashes. Missing keys fall back to English. No compilation needed.
 
-**SWF** uses the skin's artwork instead of Native colors and preview. Close MCP to see the result. If the skin fails to load, AGGRO falls back to Native. [Make a replacement skin](skin/README.md) without rebuilding the DLL.
+Choose a menu font that supports your language. Arabic uses system ICU for shaping and visual ordering if available; otherwise RTL strings fall back to English. SMF checks glyphs for panel text when supported; navigation and FLICK depend on provider fonts.
 
-### Placement and limits
+## Source and building
 
-Up to 12 marks can appear. Matched boss rows take priority, then floating marks favor enemies targeting you and nearer enemies. A fixed boss mark can remain when you turn away.
+[RC9 source](https://github.com/VR3039x/AGGRO_threatAwareness/tree/v0.2.4-rc9) · [Dependency revisions and licenses](THIRD-PARTY-NOTICES.md)
 
-Boss placement uses the same offsets for each row. At 1080p, Right starts 32 px beyond the estimated edge, Left 64 px beyond it, Above 60 px up and Bottom 36 px down. Custom XY starts at the row center. Positive X moves right and positive Y moves down. Restart after changing TrueHUD bar width.
+Use VS 2022 x64 Release, C++23, /MD, Python 3.9+ and a Windows SDK with ICU headers. Configure CMake 3.21+ with the vcpkg toolchain, `x64-windows-static-md`, the dependencies above and `CommonLibSSE_DIR` pointing to the installed SDK CMake package. Run from the project root after configuring `build`:
 
-**Experimental:** TrueHUD v3 does not expose boss row positions through its public API. AGGRO matches actor handles in the movie. A replacement HUD can break that mapping. Without the map, AGGRO estimates a position only for a single candidate, which may still be queued. Disable **Show boss indicator** if alignment is unreliable.
-
-## Troubleshooting
-
-- **No marks:** Close MCP, enter combat and check **Show indicators**, **Only enemies targeting me** and **Observe without drawing**. Look for the active provider in `A99RO.log` in the SKSE log folder. `None` means no HUD provider loaded.
-- **Wrong provider:** In `SKSE/Plugins/A99RO.ini`, `[Interface] sUIProvider=Auto` or `SMF` tries SMF first. `FLICK` reverses the order. Only one runs. Restart after editing the INI.
-- **Settings revert on launch:** Check that Save succeeded and that your mod manager loads the same writable INI. Check file conflicts and profile overrides before replacing it.
-- **Reporting a problem:** Include the runtime, SKSE and provider versions, renderer, TrueHUD layout, steps to reproduce and relevant log lines. A screenshot helps with placement. For diagnostic captures, leave the encounter running for another 15 seconds before quitting. Keep logging off for normal play.
-
-## Build from source
-
-Use Visual Studio 2022 x64, CMake 3.21+, C++23, `/MD` and CommonLibSSE-NG 22.1.0. Set `CLIB_SDK` to the installed SDK prefix, `VCPKG_ROOT` to vcpkg and `VCPKG_INSTALLED_DIR` to the SDK dependency tree containing `x64-windows-static-md` (including SimpleIni and ImGui). Install Python 3.9+ so CMake can generate the SWF during the build. From the repository root in PowerShell:
-
-```powershell
-cmake -S . -B build -G 'Visual Studio 17 2022' -A x64 `
-  "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
-  "-DVCPKG_INSTALLED_DIR=$env:VCPKG_INSTALLED_DIR" "-DCommonLibSSE_DIR=$env:CLIB_SDK/lib/cmake/CommonLibSSE" `
-  -DVCPKG_TARGET_TRIPLET=x64-windows-static-md -DVCPKG_HOST_TRIPLET=x64-windows-static-md `
-  -DVCPKG_MANIFEST_INSTALL=OFF -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL -DCMAKE_CXX_EXTENSIONS=OFF
+```text
+python tests/languages.py
 cmake --build build --config Release
 cmake --install build --config Release --prefix dist
 ```
 
-`dist` is the mod root. The runtime archive includes the generated SWF; the source archive includes its generator instead.
+CMake generates Diamond and stages the runtime files. Include the license, exceptions, notices and matching source reference when packaging. Optional skins build separately.
 
 ## Credits
 
-**VR3039x / VX09** — AGGRO's target tracking, indicator logic, settings and diamond skin.
+**VR3039x / VX09** — AGGRO's target tracking, indicator logic, settings, HUD artwork and skin generators.
 
 ### Design references
 
@@ -90,8 +68,7 @@ Neither mod is required. Thanks to both authors for sharing their work.
 ### Interfaces and tools
 
 - **SkyrimThiago / QTR-Modding — SKSE Menu Framework** provides the settings pages and HUD drawing callbacks. **Fuzzles (Fuzzlesz) — FLICK** provides an alternative menu and drawing interface.
-- **Ersh (ersh1) — TrueHUD** provides the bar checks. AGGRO also reads TrueHUD's internal widget map to match boss rows to actors. That experimental step is not part of the public v3 API.
-- **Ersh — Precision** supplies optional post-hit data for diagnostics. It does not decide which mark appears.
+- **Ersh / Ershin (ersh1) — TrueHUD and Precision.** TrueHUD provides bar checks; Precision supplies optional post-hit diagnostics. Neither decides which indicator appears.
 - **The SKSE team, meh321 (Address Library), alandtse and the CommonLibSSE-NG contributors** provide the plugin runtime, address mapping and game interfaces. **Omar Cornut and Dear ImGui contributors** provide the UI primitives; **Brodie Thiesfield's SimpleIni** reads and writes settings.
 
 The source package includes four API headers, not the other mods' DLLs or HUD artwork. See [third-party notices](THIRD-PARTY-NOTICES.md) for the exact upstream files and license terms.
@@ -100,7 +77,7 @@ The source package includes four API headers, not the other mods' DLLs or HUD ar
 
 Copyright © 2026 VR3039x / VX09.
 
-AGGRO's original code, skin generator and included diamond artwork are free software. You may redistribute and modify them under the [GNU General Public License](LICENSE), version 3 or any later version (GPL-3.0-or-later), without any warranty.
+AGGRO's original code, skin generators and included HUD artwork are free software. You may redistribute and modify them under the [GNU General Public License](LICENSE), version 3 or any later version (GPL-3.0-or-later), without any warranty.
 
 For AGGRO, the authors also grant the [Modding Exception and GPL-3.0 Linking Exception (with Corresponding Source)](licenses/CommonLibSSE-EXCEPTIONS.md) from alandtse's CommonLibSSE-NG. In those terms, “this Program” refers to AGGRO.
 

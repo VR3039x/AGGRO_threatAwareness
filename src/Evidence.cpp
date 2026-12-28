@@ -1,5 +1,6 @@
 #include "PCH.h"
 #include "Evidence.h"
+#include <chrono>
 // ersh1/Precision 9ef45e0d8d9e3cf8b2df444f05142c1e7bf41cd4, unmodified modder API.
 // https://github.com/ersh1/Precision (COPYING, EXCEPTIONS; GPLv3 text in include/FLICK/LICENSE.md)
 #pragma push_macro("GetModuleHandle")
@@ -54,6 +55,7 @@ namespace A99RO::Evidence {
             if (!enabled || !contact.attacker || !contact.target) return;
             Hit h{GetTickCount64(), contact.attacker->GetFormID(), contact.target->GetFormID()};
             for (auto& t : tracks) {
+                if (!t.actor) break;  // Observe fills the first empty slot; resets clear the whole array.
                 if (t.actor == h.victim && h.ms - t.seen <= 100) {
                     h.observedTarget = t.target;
                     t.hit = true;  // Refresh HP on the next observation, not in the callback.
@@ -97,13 +99,14 @@ namespace A99RO::Evidence {
         }
     }
 
-    void Start()
+    bool Start()
     {
         using namespace PRECISION_API;
-        if (!GetModuleHandleW(L"Precision.dll")) return;
+        if (!GetModuleHandleW(L"Precision.dll")) return false;
         auto* api = static_cast<IVPrecision1*>(RequestPluginAPI(InterfaceVersion::V1));
         if (api) precision = api->AddPostHitCallback(SKSE::GetPluginHandle(), PostHit) == APIResult::OK ?
             "post-hit V1" : "registration failed";
+        return precision == "post-hit V1";
     }
 
     void Reset(bool on)
@@ -123,7 +126,7 @@ namespace A99RO::Evidence {
         tracks.fill({});
     }
 
-    void Observe(RE::Actor* actor, RE::Actor* target)
+    void Observe(RE::Actor* actor, RE::Actor* target, double* statsUs)
     {
         if (!actor || !target) return;
         const auto now = GetTickCount64();
@@ -154,7 +157,10 @@ namespace A99RO::Evidence {
         slot->hit = false;
         // Never nest an engine lock under the evidence/settings locks.
         guard.unlock();
+        using Clock = std::chrono::steady_clock;
+        const auto began = statsUs ? Clock::now() : Clock::time_point{};
         Sample sample{now,id,previous,next,ReadStats(actor),ReadStats(target)};
+        if (statsUs) *statsUs = std::chrono::duration<double,std::micro>(Clock::now()-began).count();
         guard.lock();
         if (epoch == generation) b.samples[b.sampleCount++] = sample;
     }
@@ -169,8 +175,9 @@ namespace A99RO::Evidence {
         guard.unlock();
 
         std::string text;
+        text.reserve(128 + 192*b.sampleCount + 224*b.hitCount);
         auto out = std::back_inserter(text);
-        std::format_to(out,"Test 1 epoch={} Precision={} hits={} samples={} droppedHits={} droppedSamples={}",
+        std::format_to(out,"Evidence epoch={} Precision={} hits={} samples={} droppedHits={} droppedSamples={}",
             epoch,precision,b.hitCount,b.sampleCount,b.droppedHits,b.droppedSamples);
         for (const auto& h : std::span(b.hits).first(b.hitCount)) {
             std::format_to(out,"\nms={} Precision attacker={:08X} victim={:08X} victimLastTarget={:08X}",

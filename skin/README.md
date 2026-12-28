@@ -1,19 +1,18 @@
-# Your Time to Tank - Threat Awareness | AGGRO two-symbol skin kit
+# Your Time to Tank | SWF skins
 
-Install a replacement as `Interface/A99RO/A99RO.swf` in a separate MO2 mod that wins file conflicts. Restart Skyrim after swapping the file. In **Your Time to Tank > Appearance**, select **SWF**. To go back, select **Native**; no uninstall needed.
+Run from the source root with Python 3.9+ (standard library). Each command writes `Interface/A99RO/A99RO.swf` under the indicated root.
 
-The included diamond skin is generated with `python skin/build.py` from the repository root (Python 3.9+, standard library only). Edit `artwork()` to change the color and clockwise polygon points. Running the script writes the generated example under `data/Interface/A99RO/`, not your game files.
+| Skin | Command | Root |
+|---|---|---|
+| Diamond | `python skin/build.py` | `data` |
+| Skin 01 — Watchmark | `python skin/watchmark.py` | `out/Watchmark` |
+| Skin 02 — Dragon Claw | `python skin/claw.py` | `out/DragonClaw` |
 
-The included movie is uncompressed SWF 7 (FWS), with two target states. There are no elevated, party or boss-specific exports.
+Install one override above the main file in conflict priority. Restart Skyrim and choose SWF. Disable the override and restart to restore Diamond. Native does not use SWF art.
 
-## Optional four-part skins (0.2.4-dev.3 artwork)
+Use an empty transparent 1280 × 720 AS2 stage. Export frame-one MovieClips centered at (0,0) with a nominal radius of 10 logical pixels. Keep polygons inside ±16. No scripts are required. The plugin controls position, visibility, scale and alpha.
 
-From the repository root run `python skin/variants.py out/skins`. Each generated folder, **Quadrants** or **Faceted Diamond**, is a separate mod root. Enable only one above the base mod in conflict priority. Disable both and restart to restore the original diamond. The plugin version does not change.
+- `aggroOther` and `aggroPlayer` are required. Watchmark adds a central jewel when targeting you. Two-symbol skins reuse tinted other-target art for memory and pulse contours.
+- `aggroMemory` and `aggroPulse` are optional. Dragon Claw uses one silver cut for others, two amber for memory and three red for you. Its pulse extends the three tips twice without a ring.
 
-One silver arc or facet with a hollow center means another target. Four red parts and a dot mean you. These are symbols, not pressure percentages. The dot is built into the player artwork. Unlike Native, the SWF scales the same artwork at small sizes. No preview levels or new linkage names are required.
-
-## Skin contract
-
-For other tools: export a Scaleform-compatible AS2 movie with a transparent, empty 1280×720 stage. Export two MovieClip symbols on frame 1, linkage names **aggroOther** (open silver diamond) and **aggroPlayer** (red diamond with a filled center). Draw around (0,0), nominal radius 10 logical pixels. Any artwork can replace the example. No ActionScript required. Do not place examples on the stage: AGGRO attaches 12 pairs at depths 100–123, setting visibility, position, scale and alpha. Animate inside each clip rather than overriding those properties. Boss and floating marks share the symbols. Only install trusted SWFs.
-
-Check `A99RO.log` for `SWF ready` or fallback. A valid empty stage alone looks blank in standalone players. Test both target states in game, then open MCP and verify neither remains visible. If loading fails, correct the file and restart before retrying.
+The older `skin/variants.py` generates experimental examples, not the release overrides. Original artwork and generators: © 2026 VR3039x / VX09. See [license and additional permissions](../README.md#license).

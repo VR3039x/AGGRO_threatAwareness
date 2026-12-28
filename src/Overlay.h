@@ -9,9 +9,10 @@ namespace A99RO {
     inline constexpr char displayName[] = "Your Time to Tank";
     enum class Anchor { Right, Left, Above, Bottom, Custom };
     constexpr const char* anchors[]{"Right","Left","Above","Bottom","Custom"};
-    enum class Page { General, Appearance, Floating, Boss, Diagnostics };
-    constexpr const char* pages[]{"General","Appearance","Floating indicators","Boss indicators","Diagnostics"};
+    enum class Page { General, Appearance, Floating, Boss, Compatibility, Diagnostics };
+    constexpr const char* pages[]{"General","Appearance","Floating indicators","Boss indicators","Compatibility","Diagnostics"};
     inline std::atomic_bool skinReady{};
+    inline std::atomic_bool skinDeferred{};
     inline std::atomic_bool skinFrameFailed{};
     inline std::atomic_bool skinFailed{};
     inline std::atomic_uint64_t skinPulse{};
@@ -19,8 +20,12 @@ namespace A99RO {
         std::atomic_uint stale{}, empty{}, suppressed{}, blocked{}, badRect{}, filtered{}, shown{}, showFailed{}, hideFailed{};
     };
     inline SkinCounters skinCounts;
+    struct BeatCounts {
+        std::atomic_uint cores{}, first{}, second{}, finished{}, mismatch{};
+    };
+    inline BeatCounts beatCounts;
     inline std::atomic_uint stageCounts[2][5]{};
-    inline std::atomic_uint pulseDraws[2]{}, pulseTiny{};
+    inline std::atomic_uint reliefDraws[2]{}, rimDraws[2]{}, rimFailures{};
     void RecordDemo(int stage);
     struct Settings {
         bool enabled = true, follow = true, avoid = true, onlyPlayer = false;
@@ -37,8 +42,8 @@ namespace A99RO {
         bool boss = true;
         float bossX = 0, bossY = 0;
         Anchor anchor = Anchor::Right;
-        bool swf = false;
-        bool memory = false;
+        bool swf = true;
+        bool memory = true;
         bool pulse = false;
         bool operator==(const Settings&) const = default;
     };
@@ -48,6 +53,7 @@ namespace A99RO {
     bool StartSMF();
     bool McpOpen();
     bool StartFlick();
+    inline bool precisionConnected{};
     extern bool trueHUD, provenance, smartTargeting;
 
     struct Mark {
@@ -57,6 +63,11 @@ namespace A99RO {
         float halfWidth = 0;
         unsigned memoryLevel = 0;
         unsigned lossAgeMs = 0;
+        unsigned actor = 0;
+        bool changed = false, relief = false;
+        float rim = 0;
+        uint64_t beatStart = 0;
+        bool coreOnly = false;
     };
     struct Snapshot {
         std::array<Mark, 12> marks{};
@@ -110,6 +121,7 @@ namespace A99RO {
                 screen.height * m.y + (cfg.y - (beside ? 0 : 44)) * scale, scale};
     }
     void RecordRender(Clock::time_point start);
+    void RecordSkinUpdate(Clock::time_point start);
     constexpr auto Palette(const Settings& cfg)
     {
         if (cfg.palette == 2) return cfg.colors;
@@ -212,38 +224,63 @@ namespace A99RO {
         }
     }
 
-    constexpr unsigned pulseMs = 600;
-    constexpr bool Pulsing(const Settings& cfg, const Mark& m)
+    constexpr unsigned reliefMs = 750, heartbeatMs = 1000;
+    // The stock diamond's hollow edge starts at 8 units, the core ink ends at 12.
+    constexpr float rimScale = 1.625f, skinRimScale = 2.f;
+    constexpr float MovingRim(float strength) { return 1.35f + (skinRimScale-1.35f)*strength; }
+    constexpr float Heartbeat(unsigned age)
     {
-        return cfg.pulse && MemoryLevel(cfg,m) && m.lossAgeMs > 0 && m.lossAgeMs < pulseMs;
+        // Broaden the peaks without extending the lit intervals or adding submissions.
+        auto ease = [](float t) { return t * (2.f-t); };
+        if (age < 90) return ease(age / 90.f);
+        if (age <= 210) return 1.f;
+        if (age < 400) return ease((400-age) / 190.f);
+        if (age <= 475 || age >= heartbeatMs) return 0;
+        return (2.f/3.f) * ease(age < 575 ? (age-475) / 100.f : (heartbeatMs-age) / 425.f);
     }
 
-    inline void RecordMark(bool skin, const Settings& cfg, const Mark& m, float radius)
+    inline float MarkRadius(const Settings& cfg, float scale)
+    {
+        return std::max(4.f,10 * scale * cfg.scale);
+    }
+
+    inline float MarkAlpha(const Settings& cfg, const Mark& m)
+    {
+        return cfg.opacity * std::clamp((3000 - m.distance) / 800, 0.f, 1.f);
+    }
+
+    inline bool CanPulse(const Settings& cfg, float radius, float alpha, bool incoming)
+    {
+        return cfg.memory && cfg.pulse && radius >= (incoming ? 5.f : 6.f) && alpha >= (incoming ? .1f : .25f);
+    }
+
+    inline void RecordMark(bool skin, const Settings& cfg, const Mark& m)
     {
         ++stageCounts[skin][m.player ? 4 : MemoryLevel(cfg,m)];
-        if (Pulsing(cfg,m)) {
-            if (radius < 6.f) ++pulseTiny;
-            else ++pulseDraws[skin];
-        }
     }
 
     template<class Draw>
-    void DrawMarks(const Settings& cfg, const Snapshot& view, Viewport screen, Draw draw)
+    void DrawMarks(const Settings& cfg, const Snapshot& view, Viewport screen, Draw draw, bool skin = false)
     {
         const size_t count = cfg.observeOnly ? 0 : view.count;
         for (size_t i = 0; i < count; ++i) {
             const auto& m = view.marks[i];
             if (cfg.onlyPlayer && !m.player) continue;
             const auto [x,y,scale] = Place(m,cfg,screen);
-            float radius = std::max(4.f, 10 * scale * cfg.scale);
-            // One hollow pulse per loss, never tied to a reusable SWF clip.
-            if (Pulsing(cfg,m) && radius >= 6.f) {
-                const float t = m.lossAgeMs / float(pulseMs);
+            float radius = MarkRadius(cfg,scale);
+            const float alpha = MarkAlpha(cfg,m);
+            if (!OnScreen(x,y,screen.width,screen.height) || alpha <= 0) continue;
+            const bool animate = CanPulse(cfg,radius,alpha,m.player);
+            const bool expand = animate && m.relief && MemoryLevel(cfg,m) && (skin || m.lossAgeMs > 0) && m.lossAgeMs < reliefMs;
+            if (expand && skin) {
+                const auto age = m.lossAgeMs;
+                const float t = age < 100 ? age / 100.f : age <= 300 ? 1.f : (reliefMs-age) / 450.f;
+                radius += std::min(6.f, radius * .60f) * t*(2.f-t);
+            } else if (expand) {
+                const float t = m.lossAgeMs / float(reliefMs);
                 radius += std::min(4.f, radius * .30f) * (4*t*(1-t));
             }
-            const float alpha = cfg.opacity * std::clamp((3000 - m.distance) / 800, 0.f, 1.f);
-            if (!OnScreen(x,y,screen.width,screen.height) || alpha <= 0) continue;
-            draw(m,x,y,radius,alpha);
+            draw(m,x,y,radius,alpha,animate && m.player ? m.rim : 0.f,expand);
         }
     }
 
@@ -253,7 +290,7 @@ namespace A99RO {
         struct Spot { float x, y, radius, side; };
         std::array<Spot,12> marks{};
         size_t count = 0;
-        DrawMarks(cfg,view,screen,[&](const Mark& mark, float mx, float my, float r, float) {
+        DrawMarks(cfg,view,screen,[&](const Mark& mark, float mx, float my, float r, float, float, bool) {
             marks[count++] = {mx,my,r,mark.fixed && cfg.anchor == Anchor::Left ? -1.f : 1.f};
         });
         for (size_t i=0; i<count; ++i) {
@@ -305,7 +342,7 @@ namespace A99RO {
         if (!activeHUD || !(width > 0 && height > 0)) return;
         const Viewport screen{width,height};
         const auto [cfg,view,start] = Frame(screen);
-        if (!cfg.swf || !skinReady || skinFailed || skinFrameFailed) DrawMarks(cfg,view,screen,[&](const Mark& m,float x,float y,float radius,float alpha) {
+        if (!cfg.swf || !skinReady || skinFailed || skinFrameFailed) DrawMarks(cfg,view,screen,[&](const Mark& m,float x,float y,float radius,float alpha,float rim,bool expand) {
             auto style = cfg;
             const auto n = MemoryLevel(cfg,m);
             if (n) {
@@ -313,8 +350,18 @@ namespace A99RO {
                 style.palette = 2;
                 style.colors[1] = MemoryColor(cfg,n);
             }
+            const bool outline = rim > 0 && !m.coreOnly && radius >= 6.f;
+            if (outline) {
+                circle(x,y,radius*rimScale,radius*.46f,0x101318,alpha*rim);
+                circle(x,y,radius*rimScale,radius*.28f,Palette(cfg)[2],alpha*rim);
+            }
+            if (!outline && rim > 0) radius *= 1.f + .25f*rim;
             Indicator(circle,style,quarters,m.player ? quarters.size() : n,m.player,x,y,radius,alpha);
-            if (cfg.diagnostics) RecordMark(false,cfg,m,radius);
+            if (cfg.diagnostics) {
+                RecordMark(false,cfg,m);
+                if (outline) ++rimDraws[0];
+                if (expand) ++reliefDraws[0];
+            }
         });
         if constexpr (requires { circle.bar(0.f,0.f,0.f); }) {
             if (cfg.combatDemo && !cfg.observeOnly && view.demoStage)
@@ -343,7 +390,8 @@ namespace A99RO {
         if (cfg.swf && !skinFailed) {
             replay = {};
             ui.heading("External skin");
-            ui.text(cfg.memory ? "Amber: targeted you in the last 4 s. Dot: targeting you now." : "Hollow: other target. Dot: targeting you.");
+            ui.text("The installed skin defines the target symbols.");
+            if (cfg.memory) ui.text("Target memory fades over 4 seconds.");
             ui.tip("Restart Skyrim after replacing the skin.");
             return;
         }
@@ -435,7 +483,7 @@ namespace A99RO {
         else if (cfg.observeOnly) ui.warning("Observation only - indicators hidden");
         switch (page) {
         case Page::General:
-            ui.text("Your Time to Tank   /   0.2.4-dev.11");
+            ui.text("Your Time to Tank   /   0.2.4 RC9");
             ui.heading("Awareness");
             ui.check("Show indicators", &cfg.enabled);
             ui.tip("Turning this off stops observation and drawing.");
@@ -443,8 +491,8 @@ namespace A99RO {
             ui.tip("Hide indicators for other targets. This does not change who attacks you.");
             ui.check("Target memory", &cfg.memory);
             ui.tip("Amber for 4 s after switching away from you. Off: current target only.");
-            ui.check("Pulse on target loss", &cfg.pulse);
-            ui.tip("With target memory on, hollow marks pulse once for 0.6 s. Tiny marks stay still.");
+            ui.check("Pulse on target change", &cfg.pulse);
+            ui.tip("With memory on, confirmed switches to you pulse; switches away briefly expand. Crowds and rapid changes can suppress effects.");
             ui.heading("Tracking");
             ui.check("Follow TrueHUD", &cfg.follow);
             ui.check("Confirm hostility", &cfg.confirmHostility);
@@ -480,6 +528,21 @@ namespace A99RO {
             else if (!cfg.follow) ui.text("Enable Follow TrueHUD in General.");
             else BossOptions(ui,cfg);
             break;
+        case Page::Compatibility:
+            ui.heading("HUD & Interface");
+            ui.text(ui.provider);
+            ui.status("TrueHUD v3", trueHUD, "Connected", "Unavailable");
+            ui.status("Provenance", provenance, "Detected", "Not detected");
+            if (provenance && trueHUD && cfg.follow)
+                ui.note("Crest spacing: Floating indicators.");
+            ui.heading("Target Selection");
+            ui.status("SmartTargetingNPC", smartTargeting, "Detected", "Not detected");
+            ui.note(smartTargeting ? "STNPC: target selection. Read-only monitoring." :
+                "STNPC: optional. Native target monitoring.");
+            ui.heading("Hit Detection");
+            ui.status("Precision", precisionConnected, "Connected", "Not detected");
+            ui.note("Post-hit diagnostics only. No color input.");
+            return;
         case Page::Diagnostics:
             ui.heading("Runtime");
             ui.text(ui.provider);

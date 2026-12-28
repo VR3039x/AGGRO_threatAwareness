@@ -1,4 +1,10 @@
-# Your Time to Tank - Threat Awareness | AGGRO roadmap
+# Your Time to Tank | Roadmap
+
+## 0.2.4 RC9
+
+RC9 focuses on localization feedback, provider coverage and release verification. Target memory and optional pulses are implemented. AI control and numeric threat meters remain out of scope.
+
+## Historical notes — 0.2.3
 
 [Current features](../README.md) · [Validation](VALIDATION.md)
 
