@@ -35,11 +35,13 @@ If you pinned an earlier test entry, you may need to pin the new title again. Ke
 | --- | --- |
 | General | Enable indicators, show only enemies targeting you, confirm hostility or follow TrueHUD. Confirmation requires two hostile scans instead of one; neutral actors never qualify. |
 | Appearance | Choose Native or SWF, size and opacity. Native offers continuous or segmented rings and Nordic, Classic cyan or Custom colors. **Copy to Custom** replaces your custom colors. |
-| Floating bars | Adjust horizontal and vertical offsets independently of boss marks. **Center offsets** restores automatic placement. |
-| Boss bars | Enable fixed indicators and choose Right, Left, Above, Bottom or Custom XY. Requires TrueHUD v3 and **Follow TrueHUD**. |
+| Floating indicators | Adjust horizontal and vertical offsets independently of boss marks. **Center offsets** restores automatic placement. |
+| Boss indicators | Enable fixed indicators and choose Right, Left, Above, Bottom or Custom XY. Requires TrueHUD v3 and **Follow TrueHUD**. |
 | Diagnostics | Collect timings or passive evidence. **Observe without drawing** hides marks for this session only. |
 
-Edits apply immediately. The yellow warning tracks unsaved edits across pages. **Save settings** writes all persistent settings; **Revert** restores the last saved or startup values. **Reset HUD** previews defaults after confirmation, preserving diagnostics. Save separately to keep the reset.
+Edits apply immediately. The yellow warning above **Save settings** tracks unsaved edits across pages. Save writes all persistent settings; **Revert** restores the last saved or startup values. **Reset HUD** previews defaults after confirmation, preserving diagnostics. Save separately to keep the reset.
+
+Placement diagrams use sample bars, not live actors. They scale to fit and use a neutral marker for external skins. Only the first and last Native preview states appear in combat: hollow means another target, filled means you. Intermediate fills are visual tests, not threat percentages. SMF uses optional Font Awesome Free icons when available in the active font; all controls work without them.
 
 **SWF** uses the skin's artwork instead of Native colors and preview. Close MCP to see the result. If the skin fails to load, AGGRO falls back to Native. [Make a replacement skin](skin/README.md) without rebuilding the DLL.
 

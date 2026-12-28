@@ -339,7 +339,7 @@ namespace ImGuiMCP {
     struct ImGuiTableSortSpecs;
     struct ImGuiTableColumnSortSpecs;
     struct ImGuiTextBuffer;
-    struct ImGuiTextFilter;
+    class ImGuiTextFilter;
     struct ImGuiViewport;
     struct ImGuiWindowClass;
     struct ImBitVector;
@@ -430,7 +430,7 @@ namespace ImGuiMCP {
     struct ImGuiTableSortSpecs;
     struct ImGuiTableColumnSortSpecs;
     struct ImGuiTextBuffer;
-    struct ImGuiTextFilter;
+    class ImGuiTextFilter;
     struct ImGuiViewport;
     struct ImGuiWindowClass;
     typedef int ImGuiCol;

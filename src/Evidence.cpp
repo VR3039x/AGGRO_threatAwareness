@@ -116,6 +116,13 @@ namespace A99RO::Evidence {
         b.hitCount = b.sampleCount = b.droppedHits = b.droppedSamples = 0;
     }
 
+
+    void ClearTracks()
+    {
+        std::scoped_lock guard(lock);
+        tracks.fill({});
+    }
+
     void Observe(RE::Actor* actor, RE::Actor* target)
     {
         if (!actor || !target) return;

@@ -13,7 +13,7 @@ namespace A99RO {
     constexpr auto path = L"Data\\SKSE\\Plugins\\A99RO.ini";
     bool trueHUD{}, provenance{}, smartTargeting{};
     static TRUEHUD_API::IVTrueHUD3* hud{};
-    void RequestSkin();
+    void RequestSkin(bool trace, uint64_t epoch, bool wanted);
     void RegisterSkin();
     void QueryRows(const std::vector<RE::ActorHandle>& handles, uint64_t epoch);
     bool ResolveRow(RE::ActorHandle handle, uint64_t epoch, bool single, Mark& mark);
@@ -26,15 +26,33 @@ namespace A99RO {
     {
         std::scoped_lock guard(lock);
         RenderFrame frame{settings};
-        if (settings.enabled && settings.swf && !loading && GetTickCount64()-stamp < 150) frame.view = published;
+        if (settings.enabled && settings.swf && !loading) {
+            if (GetTickCount64()-stamp < 150) {
+                frame.view = published;
+                if (settings.diagnostics && !published.count) ++skinCounts.empty;
+            } else if (settings.diagnostics) ++skinCounts.stale;
+        }
         return frame;
     }
     static uint64_t generation{};
     static ULONGLONG nextPoll{};
     // Game thread only. Never retain actors or their 3D across updates.
-    static std::vector<RE::ActorHandle> candidates;
+    struct Hostile {
+        RE::ActorHandle handle;
+        bool player{};
+        uint64_t lostAt{};
+        unsigned Update(bool mine, uint64_t now) {
+            if (mine) lostAt = 0;
+            else if (player) lostAt = now;
+            player = mine;
+            if (!lostAt) return 0;
+            const auto age = now - lostAt;
+            return age < 1000 ? 3 : age < 2000 ? 2 : age < 4000 ? 1 : 0;
+        }
+    };
+    static std::vector<Hostile> lastHostiles, thisScan;
+    static std::vector<size_t> candidates, bossIndices;
     static std::vector<RE::ActorHandle> bosses;
-    static std::vector<RE::ActorHandle> lastHostiles, thisScan;
     static ULONGLONG discoverAt{};
     static uint64_t cacheGeneration{};
 
@@ -51,14 +69,44 @@ namespace A99RO {
     };
     struct Metrics {
         Timing observer, renderer;
-        uint64_t scans{}, visits{}, bars{}, los{};
+        uint64_t scans{}, visits{}, bars{}, los{}, losses{}, pulseEligible{};
         size_t peakCandidates{};
     };
     static Metrics metrics;
     static ULONGLONG reportAt{};
+    static std::atomic_uint demoSeen{};
+
+    void RecordDemo(int stage)
+    {
+        const unsigned bit = 1u << (stage-1);
+        if (!(demoSeen.load() & bit) && !(demoSeen.fetch_or(bit) & bit))
+            SKSE::log::info("Combat DEMO: Native draw stage {}/5",stage);
+    }
 
     static void Report(const Metrics& report, const Settings& cfg)
     {
+        if (cfg.diagnostics) {
+            const auto native = pulseDraws[0].exchange(0), swf = pulseDraws[1].exchange(0), tiny = pulseTiny.exchange(0);
+            if (report.losses || native || swf || tiny)
+                SKSE::log::info("Loss pulse: losses={} eligible={} Native marks={} SWF marks={} tiny skips={}",
+                    report.losses,report.pulseEligible,native,swf,tiny);
+            for (auto& counts : stageCounts) {
+                const auto grey=counts[0].exchange(0), gold=counts[1].exchange(0), orange=counts[2].exchange(0);
+                const auto deep=counts[3].exchange(0), red=counts[4].exchange(0);
+                if (grey || gold || orange || deep || red)
+                    SKSE::log::info("{} submissions: grey={} fading={} recent={} lost={} red={}",
+                        &counts == &stageCounts[0] ? "Native" : "SWF",grey,gold,orange,deep,red);
+            }
+        }
+        if (cfg.diagnostics && cfg.swf) {
+            const auto pulse = skinPulse.load();
+            SKSE::log::info("SWF lifecycle: updating={} failed={} heartbeatMs={} (-1 absent)",skinReady.load(),skinFailed.load(),
+                pulse ? static_cast<int64_t>(GetTickCount64()-pulse) : -1);
+            SKSE::log::info("SWF frames: stale={} empty={} observeOnly={} menuOrHUD={} badRect={} filtered={}; clip updates: shown={} showFailed={} hideFailed={}",
+                skinCounts.stale.exchange(0),skinCounts.empty.exchange(0),skinCounts.suppressed.exchange(0),
+                skinCounts.blocked.exchange(0),skinCounts.badRect.exchange(0),skinCounts.filtered.exchange(0),
+                skinCounts.shown.exchange(0),skinCounts.showFailed.exchange(0),skinCounts.hideFailed.exchange(0));
+        }
         if (!report.observer.count && !report.renderer.count) return;
         SKSE::log::info("Sample: {} / {}; observer n={} mean/peak {:.2f}/{:.2f} us; render n={} mean/peak {:.2f}/{:.2f} us; scans={} candidate visits={} peak candidates={} bar queries={} LOS queries={}",
             cfg.observeOnly ? "observe only" : "draw", cfg.follow && trueHUD ? "TrueHUD" : "LOS",
@@ -77,6 +125,8 @@ namespace A99RO {
     static void Reset()
     {
         ++generation;
+        skinReady = false;
+        skinPulse = 0;
         pending = false;
         stamp = nextPoll = 0;
         published = {};
@@ -93,19 +143,36 @@ namespace A99RO {
     {
         Metrics report;
         Settings prev;
+        bool reset;
         {
             std::scoped_lock guard(lock);
             prev = settings;
             settings = cfg;
-            if (prev.enabled != cfg.enabled || prev.confirmHostility != cfg.confirmHostility ||
-                prev.follow != cfg.follow || prev.boss != cfg.boss || prev.swf != cfg.swf || prev.onlyPlayer != cfg.onlyPlayer ||
-                prev.diagnostics != cfg.diagnostics || prev.evidence != cfg.evidence || prev.observeOnly != cfg.observeOnly) Reset();
-            else return;
-            reportAt = GetTickCount64() + 15000;
-            report = metrics;
-            metrics = {};
+            if (prev.combatDemo != cfg.combatDemo || prev.besideBar != cfg.besideBar) demoSeen = 0;
+            reset = prev.enabled != cfg.enabled || prev.confirmHostility != cfg.confirmHostility ||
+                prev.follow != cfg.follow || prev.boss != cfg.boss || prev.memory != cfg.memory || prev.onlyPlayer != cfg.onlyPlayer ||
+                prev.diagnostics != cfg.diagnostics || prev.evidence != cfg.evidence || prev.observeOnly != cfg.observeOnly;
+            if (reset) {
+                Reset();
+                reportAt = GetTickCount64() + 15000;
+                report = metrics;
+                metrics = {};
+            }
         }
-        Report(report,prev);
+        if (prev.swf != cfg.swf && cfg.diagnostics)
+            SKSE::log::info("Renderer selected: {}",cfg.swf ? "SWF" : "Native");
+        if (prev.pulse != cfg.pulse && cfg.diagnostics)
+            SKSE::log::info("Pulse on target loss: {}",cfg.pulse);
+        // Disabled HUDs stop scheduling observers. Recheck live settings on the game task.
+        if (prev.enabled && prev.swf && !prev.observeOnly && (!cfg.enabled || !cfg.swf || cfg.observeOnly)) {
+            SKSE::GetTaskInterface()->AddTask([] {
+                const auto current = ReadSettings();
+                if (!current.enabled || !current.swf || current.observeOnly)
+                    RequestSkin(current.diagnostics,cacheGeneration,false);
+            });
+        }
+        if (prev.combatDemo != cfg.combatDemo) SKSE::log::info("Combat DEMO: {}",cfg.combatDemo ? "on" : "off");
+        if (reset) Report(report,prev);
     }
     static bool Read(CSimpleIniA& ini)
     {
@@ -132,6 +199,8 @@ namespace A99RO {
         cfg.palette = !_stricmp(preset,"Nordic") ? 0 : !_stricmp(preset,"Custom") ? 2 : 1;
         for (size_t i = 0; i < cfg.colors.size(); ++i)
             cfg.colors[i] = ParseColor(ini.GetValue("CustomColors",colorKeys[i],""),cfg.colors[i]);
+        cfg.memory = ini.GetBoolValue("HUD","bTargetMemory",false);
+        cfg.pulse = ini.GetBoolValue("HUD","bPulseOnLoss",false);
         cfg.evidence = ini.GetBoolValue("Diagnostics","bCollectEvidence",false);
         cfg.confirmHostility = ini.GetBoolValue("General","bConfirmHostility",true);
         cfg.boss = ini.GetBoolValue("HUD","bShowBossIndicator",true);
@@ -150,11 +219,16 @@ namespace A99RO {
             char hex[7];
             if (sprintf_s(hex,"%06X",s.colors[i] & 0xffffff)!=6 || ini.SetValue("CustomColors",colorKeys[i],hex)<0) return false;
         }
-        return ini.SetValue("Appearance","sIndicatorStyle",s.segmented ? "Segmented" : "Classic")>=0 &&
+        return ini.SetValue("HUD","sBossPlacement",anchors[static_cast<int>(s.anchor)])>=0 &&
+            ini.SetBoolValue("HUD","bPulseOnLoss",s.pulse)>=0 &&
+#ifndef A99RO_DEV11_TEST
+            ini.SetBoolValue("HUD","bTargetMemory",s.memory)>=0 &&
+            ini.SetBoolValue("Diagnostics","bCollectTimings",s.diagnostics)>=0 &&
+            ini.SetValue("Appearance","sIndicatorStyle",s.segmented ? "Segmented" : "Classic")>=0 &&
             ini.SetValue("Appearance","sRenderer",s.swf ? "SWF" : "Native")>=0 &&
-            ini.SetValue("HUD","sBossPlacement",anchors[static_cast<int>(s.anchor)])>=0 &&
-            ini.SetValue("Appearance","sColorPreset",s.palette==0 ? "Nordic" : s.palette==2 ? "Custom" : "Classic")>=0 &&
             ini.SetBoolValue("Diagnostics","bCollectEvidence",s.evidence)>=0 &&
+#endif
+            ini.SetValue("Appearance","sColorPreset",s.palette==0 ? "Nordic" : s.palette==2 ? "Custom" : "Classic")>=0 &&
             ini.SetBoolValue("General","bEnabled",s.enabled)>=0 &&
             ini.SetBoolValue("General","bConfirmHostility",s.confirmHostility)>=0 &&
             ini.SetBoolValue("HUD","bFollowTrueHUD",s.follow)>=0 &&
@@ -164,9 +238,26 @@ namespace A99RO {
             ini.SetBoolValue("HUD","bPlayerTargetsOnly",s.onlyPlayer)>=0 &&
             ini.SetDoubleValue("HUD","fScale",s.scale)>=0 && ini.SetDoubleValue("HUD","fOpacity",s.opacity)>=0 &&
             ini.SetDoubleValue("HUD","fOffsetX",s.x)>=0 && ini.SetDoubleValue("HUD","fOffsetY",s.y)>=0 &&
-            ini.SetBoolValue("Diagnostics","bCollectTimings",s.diagnostics)>=0 &&
             ini.SaveFile(temp.c_str())>=0 && MoveFileExW(temp.c_str(),path,MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH);
     }
+
+    // UI callbacks only invalidate; query the final stack on the game task after transfers.
+    static struct MenuChanges final : RE::BSTEventSink<RE::MenuOpenCloseEvent> {
+        std::atomic_bool dirty{true};
+        RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent*,
+            RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override {
+            dirty = true;
+            return RE::BSEventNotifyControl::kContinue;
+        }
+        bool Blocked(RE::UI* ui) {
+            if (dirty.exchange(false)) {
+                blocked = ui->IsMenuOpen("LootMenu") || ui->IsMenuOpen("ContainerMenu") ||
+                    ui->IsMenuOpen("InventoryMenu") || ui->IsMenuOpen("TweenMenu") || ui->IsMenuOpen("Cursor Menu");
+            }
+            return blocked;
+        }
+        bool blocked{};
+    } menus;
 
     // The task owns all engine reads. The renderer only sees normalized screen coordinates.
     static Snapshot Observe(const Settings& cfg, Viewport screen, Metrics& sample, ULONGLONG& delay)
@@ -174,36 +265,42 @@ namespace A99RO {
         Snapshot out;
         delay = 200;
         auto* ui = RE::UI::GetSingleton();
-        if (!ui || ui->GameIsPaused() || !ui->IsShowingMenus() ||
-            !ui->IsMenuOpen(RE::HUDMenu::MENU_NAME) || ui->IsMenuOpen(RE::LoadingMenu::MENU_NAME)) {
-            discoverAt = 0;
-            return out;
-        }
-        auto* pc = RE::PlayerCharacter::GetSingleton();
-        auto* list = RE::ProcessLists::GetSingleton();
-        if (!pc || !list || !pc->Is3DLoaded() || pc->IsDead() || !pc->IsInCombat()) {
-            delay = 100;
+        const bool playing = ui && !ui->GameIsPaused() && ui->IsShowingMenus() &&
+            ui->IsMenuOpen(RE::HUDMenu::MENU_NAME) && !ui->IsMenuOpen(RE::LoadingMenu::MENU_NAME);
+        auto* pc = playing ? RE::PlayerCharacter::GetSingleton() : nullptr;
+        auto* list = playing ? RE::ProcessLists::GetSingleton() : nullptr;
+        // Skyrim Souls can leave gameplay unpaused throughout a loot transfer.
+        const bool combat = pc && list && pc->Is3DLoaded() && !pc->IsDead() && pc->IsInCombat() && !menus.Blocked(ui);
+        RequestSkin(cfg.diagnostics,cacheGeneration,combat && cfg.swf && !cfg.observeOnly);
+        if (!combat) {
+            if (playing) delay = 100;
             discoverAt = 0;
             return out;
         }
         delay = 50;
         auto* camera = RE::Main::WorldRootCamera();
-        if (!camera) return out;
+        if (!camera) { discoverAt = 0; return out; }
         const auto now = GetTickCount64();
+        if (cfg.combatDemo && !cfg.observeOnly) out.demoStage = ReplayStage(now % 4000);
         if (now >= discoverAt) {
+            if (!discoverAt && cfg.evidence) Evidence::ClearTracks();
             if (cfg.diagnostics) ++sample.scans;
             candidates.clear();
             bosses.clear();
+            bossIndices.clear();
             if (!discoverAt || now - discoverAt > 100) lastHostiles.clear();
             thisScan.clear();
             list->ForEachHighActor([&](RE::Actor* actor) {
                 if (actor && actor != pc && actor->IsInCombat() && actor->Is3DLoaded() &&
                     !actor->IsDead() && actor->IsHostileToActor(pc)) {
                     const auto handle = actor->GetHandle();
-                    if (cfg.confirmHostility) {
-                        thisScan.push_back(handle);
-                        if (std::find(lastHostiles.begin(),lastHostiles.end(),handle) == lastHostiles.end())
-                            return RE::BSContainer::ForEachResult::kContinue;
+                    const auto index = thisScan.size();
+                    auto& entry = thisScan.emplace_back(Hostile{handle});
+                    if (cfg.confirmHostility || cfg.memory) {
+                        const auto prev = std::find_if(lastHostiles.begin(),lastHostiles.end(),
+                            [&](const Hostile& h) { return h.handle == handle; });
+                        if (prev != lastHostiles.end()) entry = *prev;
+                        else if (cfg.confirmHostility) return RE::BSContainer::ForEachResult::kContinue;
                     }
                     if (cfg.evidence) {
                         auto target = actor->GetActorRuntimeData().currentCombatTarget.get();
@@ -215,11 +312,12 @@ namespace A99RO {
                             if (cfg.diagnostics) ++sample.bars;
                             if (hud->HasInfoBar(handle,false)) {
                                 bosses.push_back(handle);
-                            }
+                                bossIndices.push_back(index);
+                            } else entry = Hostile{handle};
                             return RE::BSContainer::ForEachResult::kContinue;
                         }
                     }
-                    candidates.push_back(handle);
+                    candidates.push_back(index);
                 }
                 return RE::BSContainer::ForEachResult::kContinue;
             });
@@ -228,36 +326,43 @@ namespace A99RO {
             discoverAt = now + 50;
         }
         if (cfg.diagnostics) sample.visits = candidates.size();
-        for (auto handle : bosses) {
-            if (!hud || !cfg.follow || !cfg.boss || out.count == out.marks.size()) break;
-            if (cfg.diagnostics) ++sample.visits;
+        auto observeTarget = [&](Hostile& entry, bool boss) {
+            const auto handle = entry.handle;
             auto actor = handle.get();
-            if (actor && actor->Is3DLoaded() && !actor->IsDead() && actor->IsInCombat()) {
-                auto target = actor->GetActorRuntimeData().currentCombatTarget.get();
-                if (target && !target->IsDead() && (!cfg.onlyPlayer || target.get() == pc)) {
-                    Mark mark{bossLayout.x,bossLayout.y,0,target.get() == pc,true,bossLayout.width*bossLayout.scale/2560.f};
-                    if (!ResolveRow(handle,cacheGeneration,bosses.size()==1,mark)) continue;
-                    const auto pos = Place(mark,cfg,screen);
-                    if (OnScreen(pos.x,pos.y,screen.width,screen.height)) out.marks[out.count++] = mark;
-                }
+            if (!actor || !actor->Is3DLoaded() || actor->IsDead() || !actor->IsInCombat()) {
+                entry = Hostile{handle};
+                return;
             }
-        }
-        for (const auto& handle : candidates) {
-            auto actor = handle.get();
-            if (!actor || !actor->Is3DLoaded() || actor->IsDead() || !actor->IsInCombat()) continue;
+            auto target = actor->GetActorRuntimeData().currentCombatTarget.get();
+            if (!target || target->IsDead() || !target->Is3DLoaded()) {
+                entry = Hostile{handle};
+                return;
+            }
+            const bool mine = target.get() == pc;
+            if (cfg.diagnostics && cfg.memory && entry.player && !mine) {
+                ++sample.losses;
+                if (cfg.pulse && !cfg.onlyPlayer && !cfg.observeOnly) ++sample.pulseEligible;
+            }
+            const auto level = cfg.memory ? entry.Update(mine,now) : 0u;
+            const auto age = level ? static_cast<unsigned>(now-entry.lostAt) : 0u;
+            if (!mine && cfg.onlyPlayer) return;
+            if (boss) {
+                if (out.count == out.marks.size()) return;
+                Mark mark{bossLayout.x,bossLayout.y,0,mine,true,bossLayout.width*bossLayout.scale/2560.f,level,age};
+                if (!ResolveRow(handle,cacheGeneration,bosses.size()==1,mark)) return;
+                const auto pos = Place(mark,cfg,screen);
+                if (OnScreen(pos.x,pos.y,screen.width,screen.height)) out.marks[out.count++] = mark;
+                return;
+            }
             auto head = actor->GetLookingAtLocation();
             head.z += 30;
             const float squared = (head-camera->world.translate).SqrLength();
-            if (!(squared < 3000.f * 3000.f)) continue;
+            if (!(squared < 3000.f * 3000.f)) return;
             float x{}, y{}, z{};
-            if (!camera->WorldPtToScreenPt3(head,x,y,z,1e-5f) || !OnScreen(x,1-y,1,1)) continue;
-            auto target = actor->GetActorRuntimeData().currentCombatTarget.get();
-            if (!target || target->IsDead()) continue;
-            const bool mine = target.get() == pc;
-            if (!mine && cfg.onlyPlayer) continue;
-            const Mark mark{x,1-y,std::sqrt(squared),mine};
+            if (!camera->WorldPtToScreenPt3(head,x,y,z,1e-5f) || !OnScreen(x,1-y,1,1)) return;
+            const Mark mark{x,1-y,std::sqrt(squared),mine,false,0,level,age};
             const auto pos = Place(mark,cfg,screen);
-            if (!OnScreen(pos.x,pos.y,screen.width,screen.height)) continue;
+            if (!OnScreen(pos.x,pos.y,screen.width,screen.height)) return;
 
             // Never pay for visibility if this candidate cannot win a slot.
             auto slot = out.marks.begin() + out.count;
@@ -267,22 +372,27 @@ namespace A99RO {
                     return a.player != b.player ? a.player : a.distance < b.distance;
                 };
                 slot = std::max_element(out.marks.begin(),out.marks.end(),better);
-                if (!better(mark,*slot)) continue;
+                if (!better(mark,*slot)) return;
             }
             bool unused{};
             if (hud && cfg.follow) {
                 if (!cfg.boss) {
                     if (cfg.diagnostics) ++sample.bars;
-                    if (!hud->HasInfoBar(handle,true)) continue;
+                    if (!hud->HasInfoBar(handle,true)) return;
                 }
             } else {
                 if (cfg.diagnostics) ++sample.los;
-                if (!pc->HasLineOfSight(actor.get(),unused)) continue;
+                if (!pc->HasLineOfSight(actor.get(),unused)) return;
             }
 
             *slot = mark;
             if (out.count < out.marks.size()) ++out.count;
+        };
+        if (hud && cfg.follow && cfg.boss) for (auto index : bossIndices) {
+            if (cfg.diagnostics) ++sample.visits;
+            observeTarget(lastHostiles[index],true);
         }
+        for (auto index : candidates) observeTarget(lastHostiles[index],false);
         return out;
     }
 
@@ -295,9 +405,9 @@ namespace A99RO {
             const auto now = GetTickCount64();
             frame.cfg = settings;
             if (settings.diagnostics) frame.start = Clock::now();
-            if (!settings.enabled || loading || now < nextPoll) return frame;
+            if (!settings.enabled || loading || (now < nextPoll && !settings.combatDemo)) return frame;
             if (now-stamp < 150) frame.view = published;
-            if (pending) return frame;
+            if (now < nextPoll || pending) return frame;
             pending = true;
             ticket = generation;
         }
@@ -308,9 +418,9 @@ namespace A99RO {
                 if (ticket != generation) return;
                 cfg = settings;
             }
-            if (cfg.swf) RequestSkin();
             const auto start = cfg.diagnostics ? Clock::now() : Clock::time_point{};
             if (cacheGeneration != ticket) {
+                menus.dirty = true;
                 candidates.clear();
                 discoverAt = 0;
                 cacheGeneration = ticket;
@@ -331,6 +441,8 @@ namespace A99RO {
                 metrics.peakCandidates = std::max<size_t>(metrics.peakCandidates,sample.visits);
                 metrics.bars += sample.bars;
                 metrics.los += sample.los;
+                metrics.losses += sample.losses;
+                metrics.pulseEligible += sample.pulseEligible;
             }
             if ((cfg.diagnostics || cfg.evidence) && stamp >= reportAt) {
                 reportAt = stamp + 15000;
@@ -361,10 +473,15 @@ namespace A99RO {
             number("fScale",1,.5f,2),number("fOpacity",.9f,.1f,1),number("fOffsetX",0,-200,200),number("fOffsetY",0,-200,200),
             ini.GetBoolValue("Diagnostics","bCollectTimings",false)};
         ReadAppearance(ini,cfg);
+#ifdef A99RO_DEV11_TEST
+        cfg.memory = cfg.evidence = cfg.segmented = cfg.diagnostics = cfg.swf = true;
+        SKSE::log::info("Private dev.11 test: target memory 1/2/4 s; pulse on loss={}; inventory attempt 2; calibration 600 ms",cfg.pulse);
+#endif
         cfg.bossX = number("fBossOffsetX",0,-1920,1920);
         cfg.bossY = number("fBossOffsetY",0,-1080,1080);
         Evidence::Start();
         RegisterSkin();
+        if (auto* ui = RE::UI::GetSingleton()) ui->AddEventSink<RE::MenuOpenCloseEvent>(&menus);
         Apply(cfg);
         if (GetModuleHandleW(L"TrueHUD.dll"))
             hud = static_cast<TRUEHUD_API::IVTrueHUD3*>(TRUEHUD_API::RequestPluginAPI(TRUEHUD_API::InterfaceVersion::V3));

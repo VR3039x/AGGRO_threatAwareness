@@ -37,10 +37,11 @@ def tag(kind, data=b''):
 
 def shape(cid, color, points):
     # DefineShape3, one solid fill on the right, no line styles.
+    points = [(round(x*20), round(y*20)) for x,y in points]
     x,y = points[0]
-    records = '000101'+bits(11,5)+bits(x*20,11)+bits(y*20,11)+'1'
+    records = '000101'+bits(11,5)+bits(x,11)+bits(y,11)+'1'
     for a,b in points[1:]+points[:1]:
-        dx,dy = (a-x)*20,(b-y)*20
+        dx,dy = a-x,b-y
         assert -1024 <= dx < 1024 and -1024 <= dy < 1024
         records += '11'+bits(9,4)+'1'+bits(dx,11)+bits(dy,11)
         x,y = a,b
@@ -48,13 +49,13 @@ def shape(cid, color, points):
                b'\xff\x00\x10'+padded(records+'000000'))
 
 
-def build():
+def build(draw=artwork):
     data = rect(0,1280,0,720)+pack('<HH',24*256,1)
     exports = pack('<H',2)
     cid = 0
     for player, name in enumerate(('aggroOther','aggroPlayer')):
         commands = b''
-        for depth,(color,points) in enumerate(artwork(player),1):
+        for depth,(color,points) in enumerate(draw(player),1):
             cid += 1
             data += shape(cid,color,points)
             commands += tag(26,pack('<BHHB',6,depth,cid,0))
