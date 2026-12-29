@@ -1,6 +1,6 @@
 # Your Time to Tank — Threat Awareness
 
-**AGGRO · 0.2.4 RC9 · Skyrim Special Edition**
+**AGGRO · 0.2.4 RC10-test · Skyrim Special Edition · development build**
 
 See which enemies are targeting you and who just switched away. The plugin reads Skyrim's current target. It does not control AI, predict attacks or calculate a threat score.
 
@@ -25,7 +25,7 @@ First acquisition is steady red. Small, distant or overlapping marks and fast sw
 | Precision | Optional post-hit evidence for diagnostics only. |
 | SmartTargetingNPC | DLL detection only. No score access, settings changes or AI override. |
 | Provenance | Optional crest spacing with TrueHUD; clearance not verified. |
-| QuickLoot IE + Skyrim Souls RE | QuickLoot returned after both corpse menus in the last test. Chest and personal inventory regression checks remain open. |
+| QuickLoot IE + Skyrim Souls RE | In RC10-test, inventory closed during combat and the overlay resumed. Chest transfers still need confirmation. |
 | True Directional Movement, Status Indicator Framework | Loaded alongside AGGRO. Check HUD spacing; player lock-on is independent. |
 | Combat Pathing Revolution, SCAR 2, ADXP-MCO | Loaded together on SE. A committed attack may outlast a target switch. SCAR 1 and BFCO untested. |
 | Valhalla Combat, Elden Rim, Dodge Framework, OAR, Behavior Data Injector, Stances | Present in development setups, not required or individually certified. |
@@ -42,7 +42,7 @@ Choose a menu font that supports your language. Arabic uses system ICU for shapi
 
 ## Source and building
 
-[RC9 source](https://github.com/VR3039x/AGGRO_threatAwareness/tree/v0.2.4-rc9) · [Dependency revisions and licenses](THIRD-PARTY-NOTICES.md)
+[Previous RC9 source](https://github.com/VR3039x/AGGRO_threatAwareness/tree/v0.2.4-rc9) · [Dependency revisions and licenses](THIRD-PARTY-NOTICES.md)
 
 Use VS 2022 x64 Release, C++23, /MD, Python 3.9+ and a Windows SDK with ICU headers. Configure CMake 3.21+ with the vcpkg toolchain, `x64-windows-static-md`, the dependencies above and `CommonLibSSE_DIR` pointing to the installed SDK CMake package. Run from the project root after configuring `build`:
 

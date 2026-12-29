@@ -152,9 +152,9 @@ namespace A99RO {
     public:
         Skin()
         {
-            depthPriority = RE::UI_DEPTH_PRIORITY::kHUD;
-            // Transient combat overlay, not an always-open HUD or a cursor owner.
-            menuFlags.set(Flag::kRequiresUpdate,Flag::kAllowSaving);
+            // Inventory and container can be depth 1. Stay below them and out of cursor selection.
+            depthPriority = RE::UI_DEPTH_PRIORITY::k3DUnderHUD;
+            menuFlags.set(Flag::kRequiresUpdate,Flag::kAllowSaving,Flag::kAssignCursorToRenderer);
             const auto began = Clock::now();
             auto* manager = RE::BSScaleformManager::GetSingleton();
             const bool movie = manager && manager->LoadMovie(this,uiMovie,"A99RO/A99RO") && uiMovie;
@@ -177,6 +177,14 @@ namespace A99RO {
         }
         ~Skin() override { skinReady = false; skinPulse = 0; }
 
+        RE::UI_MESSAGE_RESULTS ProcessMessage(RE::UIMessage& message) override
+        {
+            // Hidden movies still receive input; never feed it to a display-only skin.
+            if (message.type == RE::UI_MESSAGE_TYPE::kScaleformEvent || message.type == RE::UI_MESSAGE_TYPE::kUserEvent)
+                return RE::UI_MESSAGE_RESULTS::kPassOn;
+            return IMenu::ProcessMessage(message);
+        }
+
         void AdvanceMovie(float dt, std::uint32_t time) override
         {
             if (skinFailed || !uiMovie) return;
@@ -185,7 +193,7 @@ namespace A99RO {
             const auto frame = SkinFrame();
             const bool trace = frame.cfg.diagnostics && frame.cfg.swf;
             auto* ui = RE::UI::GetSingleton();
-            const bool show = skinReady && frame.view.count && !frame.cfg.observeOnly && !McpOpen() && ui &&
+            const bool show = skinReady && frame.view.count && !frame.cfg.observeOnly && !McpOpen() && !CursorBusy(ui) &&
                 ui->IsShowingMenus() && !ui->GameIsPaused() && ui->IsMenuOpen(RE::HUDMenu::MENU_NAME) &&
                 !ui->IsMenuOpen(RE::LoadingMenu::MENU_NAME);
             uiMovie->SetVisible(show);
@@ -308,6 +316,7 @@ namespace A99RO {
         static bool active{}, closing{};
         if (!wanted || skinFailed) {
             if (!active) return;
+            skinWarmUntil = 0;
             skinReady = false;
             skinPulse = 0;
             skinFrameFailed = false;
@@ -339,7 +348,8 @@ namespace A99RO {
             shows = hides = 0;
         }
         const auto now = GetTickCount64();
-        if (now < nextCheck) return;
+        // Recheck on the first movie tick rather than waiting for the 250 ms watchdog.
+        if (now < nextCheck && !(skinWarmUntil && skinPulse && !skinReady)) return;
         nextCheck = now + 250;
         auto* ui = RE::UI::GetSingleton();
         if (!ui) return;
@@ -349,7 +359,7 @@ namespace A99RO {
         const bool live = open && pulse && (pulse >= now || now-pulse < 750);
         const bool changed = skinReady.exchange(live) != live;
         if (changed && trace) SKSE::log::info("SWF lifecycle: open={} updating={} Native fallback={}",open,live,!live);
-        if (live) { stalledAt = 0; return; }
+        if (live) { skinWarmUntil = 0; stalledAt = 0; return; }
         if (!open) { stalledAt = 0; closing = false; skinPulse = 0; }
         if (shows >= 3 || now < retryAt) return;
         if (open) {
@@ -361,7 +371,7 @@ namespace A99RO {
         if (auto* queue = RE::UIMessageQueue::GetSingleton()) {
             closing = open;
             if (open) ++hides;
-            else ++shows;
+            else if (++shows == 1) skinWarmUntil = now + 100;
             retryAt = now + (open ? 250 : 2000);
             if (trace) SKSE::log::info("SWF lifecycle: {} shows={}/3",open ? "hide stalled menu" : "show closed menu",shows);
             queue->AddMessage(menuName,open ? RE::UI_MESSAGE_TYPE::kHide : RE::UI_MESSAGE_TYPE::kShow,nullptr);

@@ -16,6 +16,7 @@ namespace A99RO {
     inline std::atomic_bool skinFrameFailed{};
     inline std::atomic_bool skinFailed{};
     inline std::atomic_uint64_t skinPulse{};
+    inline std::atomic_uint64_t skinWarmUntil{};
     struct SkinCounters {
         std::atomic_uint stale{}, empty{}, suppressed{}, blocked{}, badRect{}, filtered{}, shown{}, showFailed{}, hideFailed{};
     };
@@ -483,7 +484,7 @@ namespace A99RO {
         else if (cfg.observeOnly) ui.warning("Observation only - indicators hidden");
         switch (page) {
         case Page::General:
-            ui.text("Your Time to Tank   /   0.2.4 RC9");
+            ui.text("Your Time to Tank   /   0.2.4 RC10-test");
             ui.heading("Awareness");
             ui.check("Show indicators", &cfg.enabled);
             ui.tip("Turning this off stops observation and drawing.");

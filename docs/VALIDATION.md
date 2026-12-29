@@ -1,5 +1,15 @@
 # Your Time to Tank | Validation
 
+## 0.2.4 RC10-test — inventory regression check, 2026-12-29
+
+On SE 1.5.97 with SMF, TrueHUD and Dragon Claw, all three inventory and nine container sessions closed. One inventory session occurred while the combat skin was on the menu stack. The skin suspended, inventory and cursor closed, then the same overlay resumed 51 ms after cursor closure. All four overlay sessions closed. The logs cannot confirm specific item transfers or rule out an intermittent input issue.
+
+105 local offline checks passed, including input passthrough, cursor-owner suspension, startup and Native fallback. The local simulation harness is not bundled.
+
+RC9: two earlier inventory cycles closed with the skin absent. During combat, inventory opened with the Dragon Claw overlay present and input stuck **before** the console opened. The cursor close after console use is not evidence of the original trigger. No input recipient was logged.
+
+On a disposable save, first open personal inventory during a normal fight while Dragon Claw is showing. Check mouse, keys, equip, exit, movement, HUD recovery and layering against TrueHUD. Repeat after corpse loot and equipment changes; isolate the recycled-actor scenario in a separate run. Check chest transfers and QuickLoot return. Check initial SWF appearance and fallback. Wait 15 seconds after combat for diagnostics. Stop on stuck input and note the action/time. Compare Native on the same save if it recurs.
+
 ## 0.2.4 RC9
 
 RC9 passed 102 local offline checks, including 13 catalogs × 136 menu keys, language overrides, fallback, widget IDs, glyph rejection and a Windows ICU Arabic shaping and ordering sample. The x64 Release DLL exports Load, Query and Version. Run `python tests/languages.py` for the portable catalog checks; the local simulation harness is not bundled.
