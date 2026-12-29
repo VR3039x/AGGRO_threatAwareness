@@ -2,7 +2,7 @@
 
 These are development milestones, not a list of published releases.
 
-## 0.2.4 RC10-test — inventory input, 2026-12-29
+## 0.2.4 RC10 — release candidate, 2026-12-29
 
 - Put the combat skin below inventory and pass Scaleform and user events through even while hidden. Keep deferred removal while another menu owns the cursor.
 - Check the first movie heartbeat early and allow up to 100 ms for initial SWF startup before drawing Native fallback. Known failures bypass the wait.

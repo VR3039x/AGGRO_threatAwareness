@@ -1,8 +1,8 @@
 # Your Time to Tank | Roadmap
 
-## 0.2.4 RC9
+## 0.2.4 RC10
 
-RC9 focuses on localization feedback, provider coverage and release verification. Target memory and optional pulses are implemented. AI control and numeric threat meters remain out of scope.
+RC10 focuses on in-combat inventory input and SWF startup. Repeated menu cycles, chest transfers, localization feedback and provider coverage remain priorities. AI control and numeric threat meters remain out of scope.
 
 ## Historical notes — 0.2.3
 

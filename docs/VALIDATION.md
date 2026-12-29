@@ -1,6 +1,8 @@
 # Your Time to Tank | Validation
 
-## 0.2.4 RC10-test — inventory regression check, 2026-12-29
+## 0.2.4 RC10 — inventory regression check, 2026-12-29
+
+RC10 uses the same plugin logic as RC10-test with updated version labels. The session below used RC10-test, not the packaged RC10 DLL.
 
 On SE 1.5.97 with SMF, TrueHUD and Dragon Claw, all three inventory and nine container sessions closed. One inventory session occurred while the combat skin was on the menu stack. The skin suspended, inventory and cursor closed, then the same overlay resumed 51 ms after cursor closure. All four overlay sessions closed. The logs cannot confirm specific item transfers or rule out an intermittent input issue.
 
