@@ -1,5 +1,13 @@
 # Your Time to Tank | Validation
 
+## 0.2.4 — floating indicators, 2026-12-30
+
+The tester reported correct visibility and no noticeable frame loss on RC11-test with SE 1.5.97, SMF, TrueHUD v3 and Dragon Claw. The release changes version labels, not gameplay code. The local regression test separates bar registration from line of sight, checks hiding and reappearance, and keeps fixed boss rows independent of line of sight.
+
+The session logged 10,030 line-of-sight queries, 9,422 successful SWF clip shows and no recorded show, hide or heartbeat verification failures. Callback intervals are not GPU frame times. An earlier automatic stall report preceded the first recorded line-of-sight activity; the session resumed and the dump contained no AGGRO stack frame. Its cause is unresolved.
+
+AE gameplay and FLICK remain unverified. The final labeled binary was checked offline, not replayed in game.
+
 ## 0.2.4 RC10 — inventory regression check, 2026-12-29
 
 RC10 uses the same plugin logic as RC10-test with updated version labels. The session below used RC10-test, not the packaged RC10 DLL.

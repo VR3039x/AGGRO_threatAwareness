@@ -642,16 +642,14 @@ namespace A99RO {
                 slot = std::max_element(out.marks.begin(),out.marks.end(),better);
                 if (!better(mark,*slot)) return;
             }
-            bool unused{};
-            if (hud && cfg.follow) {
-                if (!cfg.boss) {
-                    if (cfg.diagnostics) ++sample.bars;
-                    if (!hud->HasInfoBar(handle,true)) return;
-                }
-            } else {
-                if (cfg.diagnostics) ++sample.los;
-                if (!pc->HasLineOfSight(actor.get(),unused)) return;
+            if (hud && cfg.follow && !cfg.boss) {
+                if (cfg.diagnostics) ++sample.bars;
+                if (!hud->HasInfoBar(handle,true)) return;
             }
+            // TrueHUD reports bar existence, even when geometry hides the actor.
+            bool unused{};
+            if (cfg.diagnostics) ++sample.los;
+            if (!pc->HasLineOfSight(actor.get(),unused)) return;
 
             *slot = mark;
             if (out.count < out.marks.size()) ++out.count;
@@ -800,7 +798,7 @@ namespace A99RO {
             number("fScale",1,.5f,2),number("fOpacity",.9f,.1f,1),number("fOffsetX",0,-200,200),number("fOffsetY",0,-200,200),
             ini.GetBoolValue("Diagnostics","bCollectTimings",false)};
         ReadAppearance(ini,cfg);
-        SKSE::log::info("Your Time to Tank 0.2.4 RC10: target memory={}, pulse={}, timings={}, evidence={}",cfg.memory,cfg.pulse,cfg.diagnostics,cfg.evidence);
+        SKSE::log::info("Your Time to Tank 0.2.4: target memory={}, pulse={}, timings={}, evidence={}",cfg.memory,cfg.pulse,cfg.diagnostics,cfg.evidence);
         LoadLanguage();
         cfg.bossX = number("fBossOffsetX",0,-1920,1920);
         cfg.bossY = number("fBossOffsetY",0,-1080,1080);

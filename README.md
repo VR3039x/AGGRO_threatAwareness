@@ -1,6 +1,6 @@
 # Your Time to Tank — Threat Awareness
 
-**AGGRO · 0.2.4 RC10 · Skyrim Special Edition · release candidate**
+**AGGRO · 0.2.4 · Skyrim Special Edition**
 
 See which enemies are targeting you and who just switched away. The plugin reads Skyrim's current target. It does not control AI, predict attacks or calculate a threat score.
 
@@ -11,7 +11,7 @@ See which enemies are targeting you and who just switched away. The plugin reads
 ## Install
 
 1. Install matching SKSE and Address Library, plus **SKSE Menu Framework** with HUD callbacks or **FLICK API 11**. A provider is required even with SWF. SE 1.5.97 with SMF is the gameplay-tested setup. AE gameplay and FLICK are unverified; VR is unsupported.
-2. Install `Your.Time.to.Tank.zip` from the [RC10 pre-release](https://github.com/VR3039x/AGGRO_threatAwareness/releases/tag/v0.2.4-rc10) as a mod. Keep one winning `A99RO.dll`. Disable any RC10-test override and preserve your existing INI when upgrading.
+2. Install `Your.Time.to.Tank.zip` from the [0.2.4 release](https://github.com/VR3039x/AGGRO_threatAwareness/releases/tag/v0.2.4) as a mod. Keep one winning `A99RO.dll`. Disable test builds and preserve your existing INI when upgrading.
 3. Diamond is the default. For **Watchmark** or **Dragon Claw**, install just one optional skin after the main mod so its `Interface/A99RO/A99RO.swf` wins. Restart Skyrim after swapping skins. For circles, select **Appearance → Native**. For skins, select **SWF**.
 4. Open **Your Time to Tank → General**. Memory is on by default. Enable **Pulse on target change** for the double beat on a confirmed return and brief expansion on loss. Choose **Save settings**. Timing and evidence logging default to off.
 
@@ -21,7 +21,7 @@ First acquisition is steady red. Small, distant or overlapping marks and fast sw
 
 | Mod or setup | What to expect |
 |---|---|
-| TrueHUD v3 | Optional bar placement. Boss rows use internal widgets, not a public position API. Without TrueHUD, use floating markers. |
+| TrueHUD v3 | Floating marks require player line of sight and, when following TrueHUD, a registered floating bar. Fixed boss rows use internal widgets and do not require line of sight. |
 | Precision | Optional post-hit evidence for diagnostics only. |
 | SmartTargetingNPC | DLL detection only. No score access, settings changes or AI override. |
 | Provenance | Optional crest spacing with TrueHUD; clearance not verified. |
@@ -42,7 +42,7 @@ Choose a menu font that supports your language. Arabic uses system ICU for shapi
 
 ## Source and building
 
-[RC10 source](https://github.com/VR3039x/AGGRO_threatAwareness/tree/v0.2.4-rc10) · [Dependency revisions and licenses](THIRD-PARTY-NOTICES.md)
+[0.2.4 source](https://github.com/VR3039x/AGGRO_threatAwareness/tree/v0.2.4) · [Dependency revisions and licenses](THIRD-PARTY-NOTICES.md)
 
 Use VS 2022 x64 Release, C++23, /MD, Python 3.9+ and a Windows SDK with ICU headers. Configure CMake 3.21+ with the vcpkg toolchain, `x64-windows-static-md`, the dependencies above and `CommonLibSSE_DIR` pointing to the installed SDK CMake package. Run from the project root after configuring `build`:
 

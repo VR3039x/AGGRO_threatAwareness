@@ -484,7 +484,7 @@ namespace A99RO {
         else if (cfg.observeOnly) ui.warning("Observation only - indicators hidden");
         switch (page) {
         case Page::General:
-            ui.text("Your Time to Tank   /   0.2.4 RC10");
+            ui.text("Your Time to Tank   /   0.2.4");
             ui.heading("Awareness");
             ui.check("Show indicators", &cfg.enabled);
             ui.tip("Turning this off stops observation and drawing.");

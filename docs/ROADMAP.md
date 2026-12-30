@@ -1,8 +1,8 @@
 # Your Time to Tank | Roadmap
 
-## 0.2.4 RC10
+## 0.2.4
 
-RC10 focuses on in-combat inventory input and SWF startup. Repeated menu cycles, chest transfers, localization feedback and provider coverage remain priorities. AI control and numeric threat meters remain out of scope.
+0.2.4 addresses floating indicators behind cover, in-combat inventory input and SWF startup. Repeated menu cycles, chest transfers, localization feedback and provider coverage remain priorities. AI control and numeric threat meters remain out of scope.
 
 ## Historical notes — 0.2.3
 

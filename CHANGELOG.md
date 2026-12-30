@@ -2,6 +2,11 @@
 
 These are development milestones, not a list of published releases.
 
+## 0.2.4 — 2026-12-30
+
+- Floating indicators now check player line of sight even when TrueHUD still has a bar registered. This prevents marks from revealing enemies behind cover or on another floor. Fixed boss rows are unchanged.
+- Includes the RC10 inventory input and SWF startup fixes. Existing Watchmark and Dragon Claw skins remain compatible.
+
 ## 0.2.4 RC10 — release candidate, 2026-12-29
 
 - Put the combat skin below inventory and pass Scaleform and user events through even while hidden. Keep deferred removal while another menu owns the cursor.
