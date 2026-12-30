@@ -1,23 +1,37 @@
-# Your Time to Tank — Threat Awareness
+# Your Time to Tank - Threat Awareness (AGGRO)
 
-**AGGRO · 0.2.4 · Skyrim Special Edition**
+**[Download 0.2.4](https://github.com/VR3039x/AGGRO_threatAwareness/releases/tag/v0.2.4)** | [Watch the gameplay showcase](https://youtu.be/Q-Vo1TB_5pY)
 
-See which enemies are targeting you and who just switched away. The plugin reads Skyrim's current target. It does not control AI, predict attacks or calculate a threat score.
+AGGRO is an SKSE plugin for Skyrim Special Edition. It shows which enemies are targeting you and which ones just switched away. Each enemy has its own indicator, so you can see when the giant turns back to you while your follower is still fighting it.
+
+*Sometimes, it's someone else's turn to tank.*
 
 ![Circular, Diamond, Watchmark and Dragon Claw through the same target changes](docs/HUD.svg)
 
-**Silver:** targeting someone else. **Red:** targeting you now. **Amber:** switched away from you within the last four seconds. Dragon Claw uses one, three and two cuts respectively. These are states, not threat levels.
+- **Silver (one cut in Dragon Claw):** The enemy is targeting someone else.
+- **Amber (two cuts):** The enemy just switched away from you. Amber fades over four seconds.
+- **Red (three cuts):** The enemy is targeting you now.
+
+The cuts show who has the enemy's attention, not how much threat you've built up. AGGRO reads Skyrim's combat targets without changing enemy AI. A swing already in motion can still hit you after the mark turns amber.
 
 ## Install
 
-1. Install matching SKSE and Address Library, plus **SKSE Menu Framework** with HUD callbacks or **FLICK API 11**. A provider is required even with SWF. SE 1.5.97 with SMF is the gameplay-tested setup. AE gameplay and FLICK are unverified; VR is unsupported.
-2. Install `Your.Time.to.Tank.zip` from the [0.2.4 release](https://github.com/VR3039x/AGGRO_threatAwareness/releases/tag/v0.2.4) as a mod. Keep one winning `A99RO.dll`. Disable test builds and preserve your existing INI when upgrading.
-3. Diamond is the default. For **Watchmark** or **Dragon Claw**, install just one optional skin after the main mod so its `Interface/A99RO/A99RO.swf` wins. Restart Skyrim after swapping skins. For circles, select **Appearance → Native**. For skins, select **SWF**.
-4. Open **Your Time to Tank → General**. Memory is on by default. Enable **Pulse on target change** for the double beat on a confirmed return and brief expansion on loss. Choose **Save settings**. Timing and evidence logging default to off.
+1. Install SKSE and Address Library for your Skyrim version. Choose one HUD provider: **SKSE Menu Framework (SMF)** with HUD callbacks or **FLICK API 11**. You need a provider even with SWF skins. **TrueHUD v3** is optional. Without it, AGGRO uses head markers.
+2. Install `Your.Time.to.Tank.zip` with your mod manager. When upgrading, keep your `A99RO.ini` and disable any test build so only one `A99RO.dll` is active.
+3. **Diamond** is included. For **Watchmark** or **Dragon Claw**, install one optional skin after the main mod and let it overwrite `Interface/A99RO/A99RO.swf`. Restart Skyrim after changing skins.
+4. Launch Skyrim through SKSE. Open **Your Time to Tank > General** and check that the version reads **0.2.4**. Under **Appearance**, choose **Native** for circles or **SWF** for skins. Select **Save settings**.
 
-First acquisition is steady red. Small, distant or overlapping marks and fast switches can suppress animation. Up to 12 marks can be drawn. If the movie fails to load, the HUD can fall back to Native.
+## Match the showcase
+
+Install **Dragon Claw** and **TrueHUD v3**. With **SWF** selected, leave **Follow TrueHUD** and **Target memory** on. Keep **Only enemies targeting me** off so you can see all three states. Turn on **Pulse on target change** (off by default) and select **Save settings**.
+
+The first red mark stays steady. Watch for a brief expansion when the enemy switches away and a double heartbeat when it targets you again. The pulse needs target memory. Small, distant or overlapping marks and rapid switches can suppress the animation.
+
+AGGRO can show up to 12 marks. If the SWF fails to load, the HUD can fall back to Native. Timing and evidence logging are off by default.
 
 ## Compatibility
+
+We tested RC11-test in combat on SE 1.5.97 with SMF, TrueHUD v3 and Dragon Claw. The 0.2.4 release has the same gameplay code. AE gameplay and FLICK remain unverified. VR is unsupported.
 
 | Mod or setup | What to expect |
 |---|---|
@@ -30,7 +44,7 @@ First acquisition is steady red. Small, distant or overlapping marks and fast sw
 | Combat Pathing Revolution, SCAR 2, ADXP-MCO | Loaded together on SE. A committed attack may outlast a target switch. SCAR 1 and BFCO untested. |
 | Valhalla Combat, Elden Rim, Dodge Framework, OAR, Behavior Data Injector, Stances | Present in development setups, not required or individually certified. |
 
-No combat overhaul is required. [Validation and feedback](docs/VALIDATION.md) · [Changes](CHANGELOG.md) · [Skin kit](skin/README.md)
+No combat overhaul is required. [Validation and feedback](docs/VALIDATION.md) | [Changes](CHANGELOG.md) | [Skin kit](skin/README.md)
 
 ## Menu languages
 
@@ -42,7 +56,7 @@ Choose a menu font that supports your language. Arabic uses system ICU for shapi
 
 ## Source and building
 
-[0.2.4 source](https://github.com/VR3039x/AGGRO_threatAwareness/tree/v0.2.4) · [Dependency revisions and licenses](THIRD-PARTY-NOTICES.md)
+[0.2.4 source](https://github.com/VR3039x/AGGRO_threatAwareness/tree/v0.2.4) | [Dependency revisions and licenses](THIRD-PARTY-NOTICES.md)
 
 Use VS 2022 x64 Release, C++23, /MD, Python 3.9+ and a Windows SDK with ICU headers. Configure CMake 3.21+ with the vcpkg toolchain, `x64-windows-static-md`, the dependencies above and `CommonLibSSE_DIR` pointing to the installed SDK CMake package. Run from the project root after configuring `build`:
 
@@ -56,29 +70,30 @@ CMake generates Diamond and stages the runtime files. Include the license, excep
 
 ## Credits
 
-**VR3039x / VX09** — AGGRO's target tracking, indicator logic, settings, HUD artwork and skin generators.
+**VR3039x / VX09** created AGGRO's target tracking, indicator logic, settings, HUD artwork and skin generators.
 
 ### Design references
 
-- **Akryllic — [Provenance](https://github.com/Akryllic/Provenance)** informed how we position a symbol beside an actor's health bar. When AGGRO detects Provenance, it can leave extra room for the crest.
-- **JerryYOJ — [Status Indicator Framework](https://github.com/JerryYOJ/Status-Indicator-Framework-SKSE)** and its [configuration guide](https://github.com/JerryYOJ/Status-Indicator-Framework-SKSE/wiki) helped us decide when to fade distant marks, how many to show and which actors qualify.
+- **Akryllic's [Provenance](https://github.com/Akryllic/Provenance)** inspired the placement of marks beside enemy health bars. AGGRO can leave room for the crest when it detects Provenance.
+- **JerryYOJ's [Status Indicator Framework](https://github.com/JerryYOJ/Status-Indicator-Framework-SKSE)** and its [configuration guide](https://github.com/JerryYOJ/Status-Indicator-Framework-SKSE/wiki) helped us decide when to fade distant marks, how many to show and which actors qualify.
 
 Neither mod is required. Thanks to both authors for sharing their work.
 
 ### Interfaces and tools
 
-- **SkyrimThiago / QTR-Modding — SKSE Menu Framework** provides the settings pages and HUD drawing callbacks. **Fuzzles (Fuzzlesz) — FLICK** provides an alternative menu and drawing interface.
-- **Ersh / Ershin (ersh1) — TrueHUD and Precision.** TrueHUD provides bar checks; Precision supplies optional post-hit diagnostics. Neither decides which indicator appears.
+- **SkyrimThiago / QTR-Modding** for SKSE Menu Framework's settings pages and HUD drawing callbacks.
+- **Fuzzles (Fuzzlesz)** for FLICK's alternative menu and HUD interface.
+- **Ersh / Ershin (ersh1)** for TrueHUD's health bar checks and Precision's optional post-hit diagnostics.
 - **The SKSE team, meh321 (Address Library), alandtse and the CommonLibSSE-NG contributors** provide the plugin runtime, address mapping and game interfaces. **Omar Cornut and Dear ImGui contributors** provide the UI primitives; **Brodie Thiesfield's SimpleIni** reads and writes settings.
 
 The source package includes four API headers, not the other mods' DLLs or HUD artwork. See [third-party notices](THIRD-PARTY-NOTICES.md) for the exact upstream files and license terms.
 
 ## License
 
-Copyright © 2026 VR3039x / VX09.
+Copyright (c) 2026 VR3039x / VX09.
 
 AGGRO's original code, skin generators and included HUD artwork are free software. You may redistribute and modify them under the [GNU General Public License](LICENSE), version 3 or any later version (GPL-3.0-or-later), without any warranty.
 
-For AGGRO, the authors also grant the [Modding Exception and GPL-3.0 Linking Exception (with Corresponding Source)](licenses/CommonLibSSE-EXCEPTIONS.md) from alandtse's CommonLibSSE-NG. In those terms, “this Program” refers to AGGRO.
+For AGGRO, the authors also grant the [Modding Exception and GPL-3.0 Linking Exception (with Corresponding Source)](licenses/CommonLibSSE-EXCEPTIONS.md) from alandtse's CommonLibSSE-NG. In those terms, "this Program" refers to AGGRO.
 
 Third-party components retain their own terms. See [third-party notices and dependency sources](THIRD-PARTY-NOTICES.md).
