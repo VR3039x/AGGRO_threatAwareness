@@ -15,7 +15,7 @@
 ## 1. Validate the beta and measure crowded fights
 
 - Verify the renamed menu, pinning, restart persistence and replacement TrueHUD layouts. Keep current-target tracking as the default.
-- Test FLICK and 1.6.1170 combat separately. Measure crowded fights, queue delay and UI work before changing discovery or task scheduling.
+- Test FLICK separately and capture a 1.6.1170 combat log to supplement the author's successful play test. Measure crowded fights, queue delay and UI work before changing discovery or task scheduling.
 - Keep Native usable without a skin. Test community replacements against the [two-symbol contract](../skin/README.md).
 
 Compare idle, 3, 6, 12, 24 and 40+ hostiles, stacked bosses and repeated spawn/death cycles. Repeat a matched camera path with the plugin disabled, observation only, Native and SWF. Record candidate visits, visibility queries, memory growth, frame-time percentiles (p95/p99) and spikes. Watch for flicker as actors compete for the last slot. Use the [timing procedure](VALIDATION.md#measuring-cost); the small RC1 samples are not a crowd benchmark.

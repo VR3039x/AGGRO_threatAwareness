@@ -6,7 +6,9 @@ The tester reported correct visibility and no noticeable frame loss on RC11-test
 
 The session logged 10,030 line-of-sight queries, 9,422 successful SWF clip shows and no recorded show, hide or heartbeat verification failures. Callback intervals are not GPU frame times. An earlier automatic stall report preceded the first recorded line-of-sight activity; the session resumed and the dump contained no AGGRO stack frame. Its cause is unresolved.
 
-AE gameplay and FLICK remain unverified. The final labeled binary was checked offline, not replayed in game.
+The author also reported that AGGRO worked in game on **1.6.1170** on a second PC. No log was supplied for that session. It does not establish the exact build, provider or individual HUD features tested. FLICK remains unverified.
+
+All four FOMOD choices passed offline installation checks against the 0.2.4 files. Circular starts in Native mode and includes Diamond for switching to SWF. The installer UI was not tested in MO2 or Vortex.
 
 ## 0.2.4 RC10 — inventory regression check, 2026-12-29
 

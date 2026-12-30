@@ -17,9 +17,12 @@ The cuts show who has the enemy's attention, not how much threat you've built up
 ## Install
 
 1. Install SKSE and Address Library for your Skyrim version. Choose one HUD provider: **SKSE Menu Framework (SMF)** with HUD callbacks or **FLICK API 11**. You need a provider even with SWF skins. **TrueHUD v3** is optional. Without it, AGGRO uses head markers.
-2. Install `Your.Time.to.Tank.zip` with your mod manager. When upgrading, keep your `A99RO.ini` and disable any test build so only one `A99RO.dll` is active.
-3. **Diamond** is included. For **Watchmark** or **Dragon Claw**, install one optional skin after the main mod and let it overwrite `Interface/A99RO/A99RO.swf`. Restart Skyrim after changing skins.
-4. Launch Skyrim through SKSE. Open **Your Time to Tank > General** and check that the version reads **0.2.4**. Under **Appearance**, choose **Native** for circles or **SWF** for skins. Select **Save settings**.
+2. Back up `A99RO.ini` before upgrading. Disable test builds and old skin overrides. Install **one** of these packages:
+   - **[Four-style FOMOD](https://github.com/VR3039x/AGGRO_threatAwareness/releases/download/v0.2.4/AGGRO-0.2.4-FOMOD.zip)** (recommended): choose Diamond (default), Circular, Watchmark or Dragon Claw. The full plugin is included. Circular starts in Native mode with Diamond available as the SWF.
+   - **Manual:** install `Your.Time.to.Tank.zip` for Diamond. To replace it, install either Watchmark or Dragon Claw after the main file and let it overwrite `Interface/A99RO/A99RO.swf`.
+3. Launch through SKSE. In SMF or FLICK, open **Your Time to Tank > Appearance > Renderer**. Choose **Native** for classic or segmented rings with custom colors, or **SWF** for the installed skin. Select **Save settings**.
+
+Switch between Native and SWF in the menu. To change the SWF itself, close Skyrim, rerun the FOMOD or replace the manual skin, then restart. No ESP is required.
 
 ## Match the showcase
 
@@ -31,14 +34,14 @@ AGGRO can show up to 12 marks. If the SWF fails to load, the HUD can fall back t
 
 ## Compatibility
 
-We tested RC11-test in combat on SE 1.5.97 with SMF, TrueHUD v3 and Dragon Claw. The 0.2.4 release has the same gameplay code. AE gameplay and FLICK remain unverified. VR is unsupported.
+The author tested AGGRO on **Skyrim SE 1.5.97** and **AE 1.6.1170**. The SE combat test used SMF, TrueHUD v3 and Dragon Claw. FLICK remains unverified. AGGRO disables its indicators in Skyrim VR.
 
 | Mod or setup | What to expect |
 |---|---|
 | TrueHUD v3 | Floating marks require player line of sight and, when following TrueHUD, a registered floating bar. Fixed boss rows use internal widgets and do not require line of sight. |
 | Precision | Optional post-hit evidence for diagnostics only. |
 | SmartTargetingNPC | DLL detection only. No score access, settings changes or AI override. |
-| Provenance | Optional crest spacing with TrueHUD; clearance not verified. |
+| Provenance | When following TrueHUD, AGGRO reserves space for crests by default if it detects Provenance. Adjust **Reserve space for Provenance** under **Floating indicators**. Check spacing with your layout. |
 | QuickLoot IE + Skyrim Souls RE | In RC10-test, inventory closed during combat and the overlay resumed. Chest transfers still need confirmation. |
 | True Directional Movement, Status Indicator Framework | Loaded alongside AGGRO. Check HUD spacing; player lock-on is independent. |
 | Combat Pathing Revolution, SCAR 2, ADXP-MCO | Loaded together on SE. A committed attack may outlast a target switch. SCAR 1 and BFCO untested. |
